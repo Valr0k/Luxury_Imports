@@ -49,6 +49,12 @@ main{max-width:1240px;margin:0 auto;padding:18px max(5vw,16px) 40px}
 .vacio{text-align:center;color:var(--suave);padding:60px 10px;grid-column:1/-1}
 .cargando .tarjeta{height:230px;background:linear-gradient(90deg,var(--panel) 0,#1f1d19 50%,var(--panel) 100%);background-size:200% 100%;animation:brillo 1.3s infinite}
 @keyframes brillo{to{background-position:-200% 0}}
+.colores-titulo{font-size:13px;color:var(--suave)}
+.colores{display:flex;flex-wrap:wrap;gap:6px}
+.color{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid #3a362f;background:#101010;color:var(--ink);font-size:14px;cursor:pointer}
+.color.elegido{border-color:var(--oro);box-shadow:0 0 0 1px var(--oro) inset;color:var(--oro-claro)}
+.punto{width:14px;height:14px;border-radius:50%;border:1px solid #ffffff40;flex:none}
+.desde{font-size:13px;color:var(--oro-claro);margin-top:2px}
 footer{text-align:center;color:var(--suave);font-size:14px;padding:26px 16px 40px;border-top:1px solid var(--linea)}
 footer a{color:var(--oro-claro)}
 @media (prefers-reduced-motion:reduce){.cargando .tarjeta{animation:none}}
@@ -114,36 +120,105 @@ footer a{color:var(--oro-claro)}
     }
   }
 
+  const seleccion = {}; // producto -> índice de la variante elegida
+
+  const COLORES = [
+    [/negro|black|midnight|medianoche|grafito|graphite|space|espacial|obsidian/, '#1b1b1d'],
+    [/blanco|white|starlight|blanco estelar|luz de las estrellas/, '#f1efe8'],
+    [/azul|blue|sierra|pacific|ultramar|ultramarine|teal|verde azulado/, '#3b6fb6'],
+    [/rojo|red|product/, '#c3262e'],
+    [/verde|green|alpine|mint/, '#4f7d5c'],
+    [/morado|violeta|purple|lavanda|lavender|deep purple/, '#6c4f8f'],
+    [/rosa|pink|rose/, '#e7a9b6'],
+    [/amarillo|yellow/, '#f0d25c'],
+    [/dorado|gold|oro/, '#d4b26a'],
+    [/desierto|desert|natural|titanio natural/, '#b9a48a'],
+    [/plata|silver|plateado|gris|gray|grey|titanio|titanium/, '#a9abae'],
+    [/naranja|orange|cosmic/, '#e07a3a']
+  ];
+  function colorHex(nombre) {
+    const n = String(nombre || '').toLowerCase();
+    const par = COLORES.find(c => c[0].test(n));
+    return par ? par[1] : '#5a5a5a';
+  }
+
+  function claveProducto(eq) { return [eq.tipo, eq.marca, eq.modelo, eq.capacidad_gb].join('|').toLowerCase(); }
+
+  function agrupar(lista) {
+    const grupos = {};
+    lista.forEach(eq => {
+      const k = claveProducto(eq);
+      if (!grupos[k]) grupos[k] = { clave: k, tipo: eq.tipo, marca: eq.marca, modelo: eq.modelo, capacidad_gb: eq.capacidad_gb, variantes: [] };
+      grupos[k].variantes.push(eq);
+    });
+    return Object.values(grupos).map(g => {
+      g.variantes.sort((a, b) => a.precio - b.precio || Number(b.bateria || 0) - Number(a.bateria || 0));
+      g.minimo = g.variantes[0].precio;
+      g.maximo = g.variantes[g.variantes.length - 1].precio;
+      return g;
+    });
+  }
+
+  function etiquetaVariante(g, v) {
+    const mismoColor = g.variantes.filter(x => String(x.color).toLowerCase() === String(v.color).toLowerCase()).length > 1;
+    const b = Number(v.bateria);
+    return (v.color || 'Único') + (mismoColor && b > 0 ? ' · ' + b + '%' : '');
+  }
+
+  function tarjetaHtml(g) {
+    const i = Math.min(seleccion[g.clave] || 0, g.variantes.length - 1);
+    const v = g.variantes[i];
+    const cap = g.capacidad_gb ? (g.capacidad_gb >= 1024 ? g.capacidad_gb / 1024 + ' TB' : g.capacidad_gb + ' GB') : '';
+    const b = Number(v.bateria);
+    const bateria = v.bateria !== '' && v.bateria !== null && b > 0
+      ? '<div class="bateria"><span>Batería ' + b + '%</span><div class="pila"><span style="width:' + Math.min(100, b) + '%;background:' + colorBateria(b) + '"></span></div></div>' : '';
+    const colores = g.variantes.length > 1 || v.color
+      ? '<div class="colores-titulo">' + (g.variantes.length > 1 ? 'Elegí el color · ' + g.variantes.length + (new Set(g.variantes.map(x => String(x.color).toLowerCase())).size === g.variantes.length ? ' colores' : ' opciones') : 'Color') + '</div>' +
+        '<div class="colores" role="radiogroup" aria-label="Color">' + g.variantes.map((x, j) =>
+          '<button type="button" class="color' + (j === i ? ' elegido' : '') + '" role="radio" aria-checked="' + (j === i) + '" data-g="' + escaparHtml(g.clave) + '" data-v="' + j + '">' +
+          '<span class="punto" style="background:' + colorHex(x.color) + '"></span>' + escaparHtml(etiquetaVariante(g, x)) + '</button>').join('') + '</div>'
+      : '';
+    const texto = encodeURIComponent('Hola Luxury Imports! Me interesa el ' + [g.modelo, cap, v.color].filter(Boolean).join(' ') +
+      (b > 0 ? ' (batería ' + b + '%)' : '') + ' a ' + formatoUsd(v.precio) + '. ¿Sigue disponible?');
+    const boton = whatsapp ? '<a class="consultar" href="https://wa.me/' + whatsapp + '?text=' + texto + '" target="_blank" rel="noopener">Consultar</a>' : '';
+    const desde = g.minimo !== g.maximo ? '<div class="desde">Desde ' + formatoUsd(g.minimo) + '</div>' : '';
+    return '<div class="arriba"><div><div class="modelo">' + escaparHtml(g.modelo) + '</div>' +
+      '<div class="specs">' + escaparHtml(cap) + '</div>' + desde + '</div>' +
+      '<span class="tipo ' + escaparHtml(g.tipo) + '">' + escaparHtml(g.tipo) + '</span></div>' +
+      colores + bateria +
+      (v.estado ? '<div class="estado">' + escaparHtml(v.estado) + '</div>' : '') +
+      '<div class="abajo"><div class="precio dorado">' + formatoUsd(v.precio) + '</div>' + boton + '</div>';
+  }
+
+  let gruposVisibles = [];
+
   function pintar() {
     const q = document.getElementById('buscar').value.trim().toLowerCase();
     const orden = document.getElementById('orden').value;
-    let lista = equipos.filter(eq => (tipo === 'Todos' || eq.tipo === tipo) &&
+    const filtrados = equipos.filter(eq => (tipo === 'Todos' || eq.tipo === tipo) &&
       (!q || (eq.marca + ' ' + nombreEquipo(eq) + ' ' + eq.estado).toLowerCase().includes(q)));
-    if (orden === 'menor') lista.sort((a, b) => a.precio - b.precio);
-    else if (orden === 'mayor') lista.sort((a, b) => b.precio - a.precio);
-    else lista.sort((a, b) => String(a.modelo).localeCompare(String(b.modelo), 'es', { numeric: true }) || a.precio - b.precio);
+    gruposVisibles = agrupar(filtrados);
+    if (orden === 'menor') gruposVisibles.sort((a, b) => a.minimo - b.minimo);
+    else if (orden === 'mayor') gruposVisibles.sort((a, b) => b.minimo - a.minimo);
+    else gruposVisibles.sort((a, b) => String(a.modelo).localeCompare(String(b.modelo), 'es', { numeric: true }) ||
+      Number(a.capacidad_gb || 0) - Number(b.capacidad_gb || 0) || a.minimo - b.minimo);
 
-    document.getElementById('info').textContent = lista.length + (lista.length === 1 ? ' equipo disponible' : ' equipos disponibles');
-    if (!lista.length) { grilla.innerHTML = '<div class="vacio">No hay equipos con ese filtro.</div>'; return; }
-
-    grilla.innerHTML = lista.map(eq => {
-      const cap = eq.capacidad_gb ? (eq.capacidad_gb >= 1024 ? eq.capacidad_gb / 1024 + ' TB' : eq.capacidad_gb + ' GB') : '';
-      const b = Number(eq.bateria);
-      const bateria = eq.bateria !== '' && eq.bateria !== null && b > 0
-        ? '<div class="bateria"><span>Batería ' + b + '%</span><div class="pila"><span style="width:' + Math.min(100, b) + '%;background:' + colorBateria(b) + '"></span></div></div>' : '';
-      const texto = encodeURIComponent('Hola Luxury Imports! Me interesa el ' + nombreEquipo(eq).replace(/ · /g, ' ') +
-        (b > 0 ? ' (batería ' + b + '%)' : '') + ' a ' + formatoUsd(eq.precio) + '. ¿Sigue disponible?');
-      const boton = whatsapp ? '<a class="consultar" href="https://wa.me/' + whatsapp + '?text=' + texto + '" target="_blank" rel="noopener">Consultar</a>' : '';
-      return '<article class="tarjeta">' +
-        '<div class="arriba"><div><div class="modelo">' + escaparHtml(eq.modelo) + '</div>' +
-        '<div class="specs">' + escaparHtml([cap, eq.color].filter(Boolean).join(' · ')) + '</div></div>' +
-        '<span class="tipo ' + escaparHtml(eq.tipo) + '">' + escaparHtml(eq.tipo) + '</span></div>' +
-        bateria +
-        (eq.estado ? '<div class="estado">' + escaparHtml(eq.estado) + '</div>' : '') +
-        '<div class="abajo"><div class="precio dorado">' + formatoUsd(eq.precio) + '</div>' + boton + '</div>' +
-        '</article>';
-    }).join('');
+    document.getElementById('info').textContent = gruposVisibles.length + (gruposVisibles.length === 1 ? ' producto disponible' : ' productos disponibles');
+    if (!gruposVisibles.length) { grilla.innerHTML = '<div class="vacio">No hay equipos con ese filtro.</div>'; return; }
+    grilla.innerHTML = gruposVisibles.map(g => '<article class="tarjeta" data-clave="' + escaparHtml(g.clave) + '">' + tarjetaHtml(g) + '</article>').join('');
   }
+
+  grilla.addEventListener('click', e => {
+    const boton = e.target.closest('button.color');
+    if (!boton) return;
+    const g = gruposVisibles.find(x => x.clave === boton.dataset.g);
+    if (!g) return;
+    seleccion[g.clave] = Number(boton.dataset.v);
+    const tarjeta = boton.closest('.tarjeta');
+    tarjeta.innerHTML = tarjetaHtml(g);
+    const nuevo = tarjeta.querySelector('button.color[data-v="' + boton.dataset.v + '"]');
+    if (nuevo) nuevo.focus();
+  });
 
   document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
     tipo = b.dataset.tipo;
