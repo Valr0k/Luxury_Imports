@@ -113,7 +113,8 @@ select{min-height:44px;border:1px solid var(--linea);border-radius:10px;padding:
         <input id="buscar" type="search" placeholder="Buscar modelo, color…">
         <select id="cat-stock" aria-label="Categoría">
           <option value="">Todas las categorías</option>
-          <option>iPhone</option><option>Android</option><option>iPad</option><option>Mac</option><option>Otros</option>
+          <option>iPhone</option><option>Android</option><option>iPad</option><option>Tablets</option><option>Mac</option><option>Notebooks</option>
+          <option>Relojes</option><option>Audio</option><option>Consolas</option><option>Accesorios</option><option>Otros</option>
         </select>
         <button class="btn-sec" data-filtro="Todos">Todos</button>
         <button class="btn-sec" data-filtro="Nuevo">Nuevos</button>
@@ -191,7 +192,7 @@ select{min-height:44px;border:1px solid var(--linea);border-radius:10px;padding:
     $('titulo-tienda').textContent = configTienda.NOMBRE_TIENDA || 'Luxury Imports';
     $('login').classList.add('oculto');
     $('app').classList.remove('oculto');
-    mensaje('¡Hola! Pegá el listado del proveedor tal cual te llegó (iPhone, Android, iPad, Mac u otros). Te pregunto si son nuevos o usados, lo leo dos veces para verificarlo y te muestro qué cambia antes de cargar.\n\nPrecio de venta = precio del listado + US$ ' + configTienda.MARGEN_USD + ', redondeado hacia arriba.', 'bot');
+    mensaje('¡Hola! Pegá el listado del proveedor tal cual te llegó: celulares, Mac, iPad, relojes, audio, consolas o accesorios. Se separan solos por categoría. Te pregunto si son nuevos o usados, lo leo dos veces para verificarlo y te muestro qué cambia antes de cargar.\n\nPrecio de venta = precio del listado + US$ ' + configTienda.MARGEN_USD + ', redondeado hacia arriba.', 'bot');
   }
 
   $('form-login').addEventListener('submit', async e => {
@@ -287,7 +288,7 @@ select{min-height:44px;border:1px solid var(--linea);border-radius:10px;padding:
 
     let html = '';
     if (r.todoVerificado) {
-      html += '<strong>✅ Listado verificado al 100%.</strong> Las dos lecturas coinciden y cada precio, batería y capacidad está en tu mensaje.';
+      html += '<strong>✅ Listado verificado al 100%.</strong> ' + (r.leidasPorIA > 0 ? 'Las dos lecturas de la IA coinciden y c' : 'C') + 'ada precio, batería y capacidad está en tu mensaje.';
     } else {
       html += '<strong>Revisá lo marcado antes de cargar.</strong> Lo que no pasó la verificación quedó destildado.';
     }
@@ -301,6 +302,10 @@ select{min-height:44px;border:1px solid var(--linea);border-radius:10px;padding:
       '<span class="chip c-ok">' + cuenta('baja') + ' bajan</span>' +
       '<span class="chip c-gris">' + cuenta('igual') + ' iguales</span></div>';
 
+    if (r.pocaCoincidencia) {
+      html += '<div class="bloque e"><h4>⚠️ Este listado casi no coincide con tu stock</h4>Solo se reconocieron ' + r.reconocidos +
+        ' productos de los que ya tenés cargados. No se va a sacar nada de stock salvo que lo tildes vos. Revisá que sea el listado correcto.</div>';
+    }
     if (r.diferenciaLecturas) {
       html += '<div class="bloque e"><h4>Las dos lecturas no encontraron la misma cantidad de equipos (' + r.lecturas[0] + ' y ' + r.lecturas[1] + ')</h4>Revisá el listado completo.</div>';
     }
@@ -333,7 +338,7 @@ select{min-height:44px;border:1px solid var(--linea);border-radius:10px;padding:
     }).join('');
 
     if (r.faltantes.length) {
-      const seguro = !r.diferenciaLecturas && !r.lineasSinLeer.length;
+      const seguro = !r.diferenciaLecturas && !r.lineasSinLeer.length && !r.pocaCoincidencia;
       html += '<div class="bloque a"><label style="display:flex;gap:10px;align-items:flex-start">' +
         '<input type="checkbox" id="sacar-faltantes" style="width:22px;height:22px"' + (seguro ? ' checked' : '') + '>' +
         '<span><strong>Sacar de stock ' + r.faltantes.length + ' equipo(s) que no vinieron en este listado</strong><br>' +
@@ -410,7 +415,7 @@ select{min-height:44px;border:1px solid var(--linea);border-radius:10px;padding:
       if (!grupos[k]) grupos[k] = { clave: k, tipo: eq.tipo, modelo: eq.modelo, marca: eq.marca, chip: chipDe(eq.detalle), categoria: eq.categoria, items: [] };
       grupos[k].items.push(eq);
     });
-    const ordenCat = c => { const i = ['iPhone', 'Android', 'iPad', 'Mac', 'Otros'].indexOf(c); return i === -1 ? 9 : i; };
+    const ordenCat = c => { const i = ['iPhone', 'Android', 'iPad', 'Tablets', 'Mac', 'Notebooks', 'Relojes', 'Audio', 'Consolas', 'Accesorios', 'Otros'].indexOf(c); return i === -1 ? 9 : i; };
     const listaGrupos = Object.values(grupos).sort((a, b) => ordenCat(a.categoria) - ordenCat(b.categoria) ||
       String(a.marca).localeCompare(String(b.marca)) || String(a.modelo).localeCompare(String(b.modelo), 'es', { numeric: true }));
 
