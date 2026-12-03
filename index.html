@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0a0a">
+<title>Luxury Imports</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0a;--panel:#141414;--panel2:#1c1c1c;--ink:#f4efe4;--suave:#a39e94;--linea:#2a2722;--oro:#c9a24b;--oro-claro:#e8cd8a;--oro-osc:#8f6f26;--verde:#3fbf7f;--ambar:#e0a93a;--rojo:#e0574c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif}
+button,input,select{font:inherit}
+.dorado{background:linear-gradient(100deg,var(--oro-osc),var(--oro-claro) 45%,var(--oro) 70%,var(--oro-osc));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero{padding:clamp(34px,7vw,72px) max(5vw,16px) 26px;text-align:center;border-bottom:1px solid var(--linea);background:radial-gradient(ellipse at 50% 0%,#2a2214 0%,var(--bg) 70%)}
+.hero h1{margin:0;font-family:Cinzel,serif;font-weight:700;font-size:clamp(34px,8vw,60px);line-height:1.05;letter-spacing:.04em}
+.hero .filete{width:120px;height:1px;margin:14px auto;background:linear-gradient(90deg,transparent,var(--oro),transparent)}
+.hero p{margin:0;color:var(--suave)}
+.redes{display:flex;justify-content:center;gap:10px;margin-top:16px;flex-wrap:wrap}
+.redes a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--oro-osc);border-radius:999px;color:var(--oro-claro);text-decoration:none;font-weight:600;font-size:15px}
+.redes svg{width:18px;height:18px}
+.controles{position:sticky;top:0;z-index:4;background:rgba(10,10,10,.94);backdrop-filter:blur(8px);padding:12px max(5vw,16px);display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--linea)}
+.seg{display:flex;background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:4px}
+.seg button{border:0;background:transparent;border-radius:9px;min-height:40px;padding:0 14px;font-weight:600;color:var(--suave);cursor:pointer}
+.seg button.activa{background:var(--oro);color:#0a0a0a}
+input[type=search],select{min-height:48px;border:1px solid var(--linea);border-radius:12px;padding:0 12px;font-size:16px;background:var(--panel);color:var(--ink)}
+input[type=search]{flex:1 1 200px}
+input::placeholder{color:#77726a}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--oro-claro);outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding:18px max(5vw,16px) 40px}
+.grilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.tarjeta{background:linear-gradient(180deg,var(--panel2),var(--panel));border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;border:1px solid var(--linea);transition:border-color .2s}
+.tarjeta:hover{border-color:var(--oro-osc)}
+.arriba{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.tipo{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap;border:1px solid}
+.tipo.Nuevo{color:var(--oro-claro);border-color:var(--oro)}
+.tipo.Usado{color:var(--suave);border-color:#4a463f}
+.modelo{font-size:19px;font-weight:700;line-height:1.2}
+.specs{color:var(--suave);font-size:14px}
+.bateria{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.pila{flex:1;height:8px;border-radius:6px;background:#2a2a2a;overflow:hidden}
+.pila span{display:block;height:100%;border-radius:6px}
+.estado{font-size:14px;background:#0f0f0f;border:1px solid var(--linea);border-radius:8px;padding:6px 10px;color:#d9d3c6}
+.abajo{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--linea)}
+.precio{font-size:24px;font-weight:700;white-space:nowrap}
+.consultar{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:linear-gradient(135deg,var(--oro-claro),var(--oro) 55%,var(--oro-osc));color:#0a0a0a;font-weight:700;text-decoration:none}
+.info{color:var(--suave);font-size:14px;margin:0 0 12px}
+.vacio{text-align:center;color:var(--suave);padding:60px 10px;grid-column:1/-1}
+.cargando .tarjeta{height:230px;background:linear-gradient(90deg,var(--panel) 0,#1f1d19 50%,var(--panel) 100%);background-size:200% 100%;animation:brillo 1.3s infinite}
+@keyframes brillo{to{background-position:-200% 0}}
+footer{text-align:center;color:var(--suave);font-size:14px;padding:26px 16px 40px;border-top:1px solid var(--linea)}
+footer a{color:var(--oro-claro)}
+@media (prefers-reduced-motion:reduce){.cargando .tarjeta{animation:none}}
+@media(max-width:600px){.controles{position:static}.seg{width:100%}.seg button{flex:1}}
+</style>
+</head>
+<body>
+<section class="hero">
+  <h1 class="dorado" id="tienda">Luxury Imports</h1>
+  <div class="filete"></div>
+  <p id="sub">Equipos disponibles · precios en dólares</p>
+  <div class="redes" id="redes"></div>
+</section>
+
+<div class="controles">
+  <div class="seg" role="tablist">
+    <button class="activa" data-tipo="Todos">Todos</button>
+    <button data-tipo="Nuevo">Nuevos</button>
+    <button data-tipo="Usado">Usados</button>
+  </div>
+  <input id="buscar" type="search" placeholder="Buscar: 15 Pro, 256, negro…" aria-label="Buscar">
+  <select id="orden" aria-label="Ordenar">
+    <option value="modelo">Ordenar por modelo</option>
+    <option value="menor">Precio: menor a mayor</option>
+    <option value="mayor">Precio: mayor a menor</option>
+  </select>
+</div>
+
+<main>
+  <p class="info" id="info"></p>
+  <div class="grilla cargando" id="grilla">
+    <div class="tarjeta"></div><div class="tarjeta"></div><div class="tarjeta"></div>
+  </div>
+</main>
+
+<footer id="pie">Luxury Imports</footer>
+
+<script src="config.js"></script>
+<script>
+{
+  let equipos = [];
+  let whatsapp = '';
+  let tipo = 'Todos';
+  const grilla = document.getElementById('grilla');
+
+  const iconoInstagram = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>';
+  const iconoWhatsapp = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"/></svg>';
+
+  function colorBateria(b) { return b >= 90 ? 'var(--verde)' : b >= 80 ? 'var(--ambar)' : 'var(--rojo)'; }
+
+  function pintarRedes(instagram) {
+    let html = '';
+    if (instagram) {
+      html += '<a href="https://www.instagram.com/' + encodeURIComponent(instagram) + '/" target="_blank" rel="noopener">' + iconoInstagram + '@' + escaparHtml(instagram) + '</a>';
+    }
+    if (whatsapp) {
+      html += '<a href="https://wa.me/' + whatsapp + '" target="_blank" rel="noopener">' + iconoWhatsapp + 'WhatsApp</a>';
+    }
+    document.getElementById('redes').innerHTML = html;
+    if (instagram) {
+      document.getElementById('pie').innerHTML = 'Luxury Imports · Seguinos en <a href="https://www.instagram.com/' +
+        encodeURIComponent(instagram) + '/" target="_blank" rel="noopener">@' + escaparHtml(instagram) + '</a>';
+    }
+  }
+
+  function pintar() {
+    const q = document.getElementById('buscar').value.trim().toLowerCase();
+    const orden = document.getElementById('orden').value;
+    let lista = equipos.filter(eq => (tipo === 'Todos' || eq.tipo === tipo) &&
+      (!q || (eq.marca + ' ' + nombreEquipo(eq) + ' ' + eq.estado).toLowerCase().includes(q)));
+    if (orden === 'menor') lista.sort((a, b) => a.precio - b.precio);
+    else if (orden === 'mayor') lista.sort((a, b) => b.precio - a.precio);
+    else lista.sort((a, b) => String(a.modelo).localeCompare(String(b.modelo), 'es', { numeric: true }) || a.precio - b.precio);
+
+    document.getElementById('info').textContent = lista.length + (lista.length === 1 ? ' equipo disponible' : ' equipos disponibles');
+    if (!lista.length) { grilla.innerHTML = '<div class="vacio">No hay equipos con ese filtro.</div>'; return; }
+
+    grilla.innerHTML = lista.map(eq => {
+      const cap = eq.capacidad_gb ? (eq.capacidad_gb >= 1024 ? eq.capacidad_gb / 1024 + ' TB' : eq.capacidad_gb + ' GB') : '';
+      const b = Number(eq.bateria);
+      const bateria = eq.bateria !== '' && eq.bateria !== null && b > 0
+        ? '<div class="bateria"><span>Batería ' + b + '%</span><div class="pila"><span style="width:' + Math.min(100, b) + '%;background:' + colorBateria(b) + '"></span></div></div>' : '';
+      const texto = encodeURIComponent('Hola Luxury Imports! Me interesa el ' + nombreEquipo(eq).replace(/ · /g, ' ') +
+        (b > 0 ? ' (batería ' + b + '%)' : '') + ' a ' + formatoUsd(eq.precio) + '. ¿Sigue disponible?');
+      const boton = whatsapp ? '<a class="consultar" href="https://wa.me/' + whatsapp + '?text=' + texto + '" target="_blank" rel="noopener">Consultar</a>' : '';
+      return '<article class="tarjeta">' +
+        '<div class="arriba"><div><div class="modelo">' + escaparHtml(eq.modelo) + '</div>' +
+        '<div class="specs">' + escaparHtml([cap, eq.color].filter(Boolean).join(' · ')) + '</div></div>' +
+        '<span class="tipo ' + escaparHtml(eq.tipo) + '">' + escaparHtml(eq.tipo) + '</span></div>' +
+        bateria +
+        (eq.estado ? '<div class="estado">' + escaparHtml(eq.estado) + '</div>' : '') +
+        '<div class="abajo"><div class="precio dorado">' + formatoUsd(eq.precio) + '</div>' + boton + '</div>' +
+        '</article>';
+    }).join('');
+  }
+
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+    tipo = b.dataset.tipo;
+    document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('activa', x === b));
+    pintar();
+  }));
+  document.getElementById('buscar').addEventListener('input', pintar);
+  document.getElementById('orden').addEventListener('change', pintar);
+
+  pintarRedes('luxury._imports');
+
+  fetch(URL_SCRIPT + '?accion=catalogo')
+    .then(r => r.json())
+    .then(r => {
+      if (!r.ok) throw new Error(r.error);
+      equipos = r.equipos;
+      whatsapp = r.whatsapp;
+      if (r.tienda) { document.getElementById('tienda').textContent = r.tienda; document.title = r.tienda; }
+      pintarRedes(r.instagram || 'luxury._imports');
+      const fechas = equipos.map(e => new Date(e.actualizado)).filter(d => !isNaN(d));
+      if (fechas.length) {
+        const ultima = new Date(Math.max.apply(null, fechas));
+        document.getElementById('sub').textContent = 'Stock actualizado el ' + ultima.toLocaleDateString('es-AR') + ' · precios en dólares';
+      }
+      grilla.classList.remove('cargando');
+      pintar();
+    })
+    .catch(() => {
+      grilla.classList.remove('cargando');
+      grilla.innerHTML = '<div class="vacio">No se pudo cargar el catálogo. Probá de nuevo en un rato.</div>';
+    });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luxury Imports · Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f1ea;--panel:#fff;--ink:#0a0a0a;--suave:#6b665c;--linea:#e2ddd2;--acento:#c9a24b;--oro-claro:#e8cd8a;--oro-osc:#8f6f26;--ok:#0f7a4f;--okbg:#e3f4ec;--warn:#9a5b00;--warnbg:#fff1d6;--err:#b3261e;--errbg:#fde6e4;--azul:#1f5fd1;--azulbg:#e6eefc}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600}
+.btn{background:var(--ink);color:#fff}.btn-sec{background:#fff;color:var(--ink);border:1px solid var(--linea)}
+.btn-acento{background:linear-gradient(135deg,var(--oro-claro),var(--acento) 55%,var(--oro-osc));color:#0a0a0a}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;border-bottom:1px solid var(--oro-osc);padding:10px max(4vw,14px);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{font-family:Cinzel,serif;font-size:19px;letter-spacing:.04em;margin:0;flex:1;color:var(--oro-claro)}
+.tabs{display:flex;gap:4px;background:#1f1d19;padding:4px;border-radius:12px}
+.tabs button{background:transparent;color:#c8ced6;min-height:38px}
+.tabs button.activa{background:var(--acento);color:#0a0a0a}
+header .btn-sec{min-height:38px;font-size:14px}
+main{max-width:980px;margin:0 auto;padding:16px max(3vw,12px) 140px}
+#login{max-width:380px;margin:12vh auto;background:var(--panel);padding:28px;border-radius:16px}
+#login{border-top:3px solid var(--acento)}#login h2{margin:0 0 6px;font-size:26px;font-family:Cinzel,serif;letter-spacing:.04em}
+input,textarea{width:100%;font-size:16px;border:1px solid var(--linea);border-radius:10px;padding:11px 12px;background:#fff;color:var(--ink)}
+.chat{display:flex;flex-direction:column;gap:12px}
+.msg{max-width:88%;padding:11px 14px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}
+.msg.bot{background:var(--panel);align-self:flex-start;border-bottom-left-radius:4px}
+.msg.yo{background:var(--ink);color:#f4efe4;align-self:flex-end;border-bottom-right-radius:4px;font-size:14px;max-height:220px;overflow:auto}
+.msg.tarjeta{max-width:100%;width:100%;white-space:normal}
+.opciones{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.composer{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--linea);padding:10px max(3vw,12px)}
+.composer form{max-width:980px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
+.composer textarea{min-height:48px;max-height:160px;resize:vertical}
+.resumen{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.c-ok{background:var(--okbg);color:var(--ok)}.c-warn{background:var(--warnbg);color:var(--warn)}.c-err{background:var(--errbg);color:var(--err)}.c-azul{background:var(--azulbg);color:var(--azul)}.c-gris{background:#eef0f2;color:var(--suave)}
+.fila{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--linea)}
+.fila input[type=checkbox]{width:22px;height:22px;margin-top:2px;accent-color:var(--ink)}
+.fila .nom{font-weight:600}
+.fila .det{font-size:13px;color:var(--suave)}
+.fila .precios{text-align:right;white-space:nowrap}
+.fila .pv{font-weight:700;font-size:17px}
+.fila .orig{font-size:12px;color:var(--suave)}
+.alerta{font-size:13px;margin-top:4px}
+.alerta.e{color:var(--err)}.alerta.a{color:var(--warn)}
+.linea-orig{font-size:12px;color:var(--suave);font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+.bloque{margin-top:14px;padding:12px;border-radius:12px}
+.bloque.e{background:var(--errbg)}.bloque.a{background:var(--warnbg)}
+.bloque h4{margin:0 0 6px;font-size:15px}
+.estado-final{font-size:15px}
+.barra-stock{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.barra-stock input{flex:1 1 220px}
+.equipo{background:var(--panel);border-radius:12px;padding:12px 14px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+.equipo.apagado{opacity:.55}
+.equipo .acciones{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.equipo .acciones button{min-height:38px;font-size:14px;padding:0 12px}
+.equipo .precio{font-weight:700;font-size:18px;white-space:nowrap;text-align:right}
+.vacio{text-align:center;color:var(--suave);padding:40px 10px}
+.oculto{display:none!important}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20}
+.puntos::after{content:'…';animation:p 1.2s infinite}
+@keyframes p{0%{content:'.'}33%{content:'..'}66%{content:'...'}}
+@media (prefers-reduced-motion:reduce){.puntos::after{animation:none}}
+@media(max-width:600px){header h1{font-size:16px;flex-basis:100%}.msg{max-width:96%}}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <h2>Luxury Imports</h2>
+  <p style="color:var(--suave);margin-top:0">Panel de stock · ingresá la clave de administración.</p>
+  <form id="form-login">
+    <input id="clave" type="password" autocomplete="current-password" placeholder="Clave" required>
+    <button class="btn" style="width:100%;margin-top:10px" id="btn-login">Entrar</button>
+    <p id="error-login" style="color:var(--err)"></p>
+  </form>
+</section>
+
+<div id="app" class="oculto">
+  <header>
+    <h1 id="titulo-tienda">Luxury Imports</h1>
+    <div class="tabs" role="tablist">
+      <button class="activa" data-vista="chat">Chat</button>
+      <button data-vista="stock">Stock</button>
+    </div>
+    <button class="btn-sec" id="btn-compartir">Copiar enlace del catálogo</button>
+  </header>
+
+  <main>
+    <section id="vista-chat">
+      <div class="chat" id="chat"></div>
+    </section>
+    <section id="vista-stock" class="oculto">
+      <div class="barra-stock">
+        <input id="buscar" type="search" placeholder="Buscar modelo, color…">
+        <button class="btn-sec" data-filtro="Todos">Todos</button>
+        <button class="btn-sec" data-filtro="Nuevo">Nuevos</button>
+        <button class="btn-sec" data-filtro="Usado">Usados</button>
+        <button class="btn-sec" data-filtro="sin">Sin stock</button>
+      </div>
+      <div id="lista-stock"></div>
+    </section>
+  </main>
+
+  <div class="composer" id="composer">
+    <form id="form-chat">
+      <textarea id="entrada" placeholder="Pegá acá el listado de teléfonos…" rows="2"></textarea>
+      <button class="btn-acento" id="btn-enviar">Enviar</button>
+    </form>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+{
+  let clave = '';
+  let estado = 'esperandoListado';
+  let textoPendiente = '';
+  let tipoPendiente = '';
+  let resultado = null;
+  let stock = [];
+  let filtro = 'Todos';
+  let configTienda = {};
+
+  const $ = id => document.getElementById(id);
+  const chat = $('chat');
+
+  function avisar(texto) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = texto;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2600);
+  }
+
+  function bajarChat() { window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); }
+
+  function mensaje(texto, quien) {
+    const div = document.createElement('div');
+    div.className = 'msg ' + quien;
+    div.textContent = texto;
+    chat.appendChild(div);
+    bajarChat();
+    return div;
+  }
+
+  function mensajeHtml(html) {
+    const div = document.createElement('div');
+    div.className = 'msg bot tarjeta';
+    div.innerHTML = html;
+    chat.appendChild(div);
+    bajarChat();
+    return div;
+  }
+
+  function urlCatalogo() {
+    return new URL('./', location.href).href;
+  }
+
+  /* ---------- Login ---------- */
+  try { clave = localStorage.getItem('telefonos_clave') || ''; } catch (e) {}
+
+  async function ingresar(c) {
+    const r = await llamarScript({ accion: 'ingresar', clave: c });
+    clave = c;
+    configTienda = r.config;
+    try { localStorage.setItem('telefonos_clave', c); } catch (e) {}
+    $('titulo-tienda').textContent = configTienda.NOMBRE_TIENDA || 'Luxury Imports';
+    $('login').classList.add('oculto');
+    $('app').classList.remove('oculto');
+    mensaje('¡Hola! Pegá el listado del proveedor tal cual te llegó. Te pregunto si son nuevos o usados, lo leo dos veces para verificarlo y te muestro qué cambia antes de cargar.\n\nPrecio de venta = precio del listado + US$ ' + configTienda.MARGEN_USD + ', redondeado hacia arriba.', 'bot');
+  }
+
+  $('form-login').addEventListener('submit', async e => {
+    e.preventDefault();
+    $('btn-login').disabled = true;
+    $('error-login').textContent = '';
+    try { await ingresar($('clave').value.trim()); }
+    catch (err) { $('error-login').textContent = err.message; }
+    $('btn-login').disabled = false;
+  });
+
+  if (clave) ingresar(clave).catch(() => { try { localStorage.removeItem('telefonos_clave'); } catch (e) {} });
+
+  /* ---------- Pestañas ---------- */
+  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('activa', x === b));
+    const v = b.dataset.vista;
+    $('vista-chat').classList.toggle('oculto', v !== 'chat');
+    $('composer').classList.toggle('oculto', v !== 'chat');
+    $('vista-stock').classList.toggle('oculto', v !== 'stock');
+    if (v === 'stock') cargarStock();
+  }));
+
+  $('btn-compartir').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(urlCatalogo()); avisar('Enlace copiado: ' + urlCatalogo()); }
+    catch (e) { avisar(urlCatalogo()); }
+  });
+
+  /* ---------- Chat ---------- */
+  $('form-chat').addEventListener('submit', e => {
+    e.preventDefault();
+    const texto = $('entrada').value.trim();
+    if (!texto) return;
+    if (estado === 'procesando') { avisar('Esperá a que termine de leer el listado'); return; }
+    $('entrada').value = '';
+    mensaje(texto, 'yo');
+    textoPendiente = texto;
+    preguntarTipo();
+  });
+
+  function preguntarTipo() {
+    estado = 'esperandoTipo';
+    const tarjeta = mensajeHtml('¿Los equipos de este listado son nuevos o usados?<div class="opciones">' +
+      '<button class="btn" data-tipo="Nuevo">Nuevos</button>' +
+      '<button class="btn" data-tipo="Usado">Usados</button>' +
+      '<button class="btn-sec" data-tipo="Mixto">Mezclados (lo dice cada línea)</button></div>');
+    tarjeta.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      tarjeta.querySelectorAll('button').forEach(x => x.disabled = true);
+      b.style.outline = '3px solid var(--acento)';
+      tipoPendiente = b.dataset.tipo;
+      mensaje(b.textContent, 'yo');
+      interpretar();
+    }));
+  }
+
+  async function interpretar() {
+    estado = 'procesando';
+    const espera = mensajeHtml('<span class="puntos">Leyendo el listado y verificándolo</span>');
+    try {
+      resultado = await llamarScript({ accion: 'interpretar', clave: clave, texto: textoPendiente, tipo: tipoPendiente });
+      espera.remove();
+      mostrarRevision();
+      estado = 'revisando';
+    } catch (err) {
+      espera.remove();
+      const t = mensajeHtml('No pude leer el listado: ' + escaparHtml(err.message) + '<div class="opciones"><button class="btn">Reintentar</button></div>');
+      t.querySelector('button').addEventListener('click', () => { t.remove(); interpretar(); });
+      estado = 'esperandoListado';
+    }
+  }
+
+  function textoCambio(it) {
+    if (it.cambio === 'nuevo') return '<span class="chip c-azul">Nuevo en stock</span>';
+    const dif = it.precio_venta - it.precio_venta_anterior;
+    const vuelve = it.cambio_stock === 'vuelve' ? ' <span class="chip c-azul">Vuelve a stock</span>' : '';
+    if (it.cambio === 'sube') return '<span class="chip c-warn">▲ sube ' + formatoUsd(dif) + '</span>' + vuelve;
+    if (it.cambio === 'baja') return '<span class="chip c-ok">▼ baja ' + formatoUsd(-dif) + '</span>' + vuelve;
+    return '<span class="chip c-gris">Mismo precio</span>' + vuelve;
+  }
+
+  function mostrarRevision() {
+    const r = resultado;
+    const items = r.items;
+    const verificados = items.filter(i => i.verificado).length;
+    const revisar = items.length - verificados;
+    const cuenta = tipo => items.filter(i => i.cambio === tipo).length;
+
+    let html = '';
+    if (r.todoVerificado) {
+      html += '<strong>✅ Listado verificado al 100%.</strong> Las dos lecturas coinciden y cada precio, batería y capacidad está en tu mensaje.';
+    } else {
+      html += '<strong>Revisá lo marcado antes de cargar.</strong> Lo que no pasó la verificación quedó destildado.';
+    }
+    html += '<div class="resumen">' +
+      '<span class="chip c-ok">' + verificados + ' verificados</span>' +
+      (revisar ? '<span class="chip c-err">' + revisar + ' para revisar</span>' : '') +
+      '<span class="chip c-azul">' + cuenta('nuevo') + ' nuevos</span>' +
+      '<span class="chip c-warn">' + cuenta('sube') + ' suben</span>' +
+      '<span class="chip c-ok">' + cuenta('baja') + ' bajan</span>' +
+      '<span class="chip c-gris">' + cuenta('igual') + ' iguales</span></div>';
+
+    if (r.diferenciaLecturas) {
+      html += '<div class="bloque e"><h4>Las dos lecturas no encontraron la misma cantidad de equipos (' + r.lecturas[0] + ' y ' + r.lecturas[1] + ')</h4>Revisá el listado completo.</div>';
+    }
+    if (r.lineasSinLeer.length) {
+      html += '<div class="bloque e"><h4>Líneas del mensaje que no se cargaron (' + r.lineasSinLeer.length + ')</h4>' +
+        r.lineasSinLeer.map(l => '<div class="linea-orig">' + escaparHtml(l) + '</div>').join('') +
+        '<div style="font-size:13px;margin-top:6px">Si alguna es un teléfono, agregala a mano o reenviá esa parte.</div></div>';
+    }
+
+    html += items.map((it, i) => {
+      const alertas = it.errores.map(e => '<div class="alerta e">✕ ' + escaparHtml(e) + '</div>').join('') +
+        it.avisos.map(a => '<div class="alerta a">! ' + escaparHtml(a) + '</div>').join('');
+      const det = [it.tipo, it.bateria !== null ? '🔋 ' + it.bateria + '%' : '', it.estado, it.cantidad > 1 ? it.cantidad + ' u.' : '']
+        .filter(Boolean).map(escaparHtml).join(' · ');
+      return '<label class="fila">' +
+        '<input type="checkbox" data-i="' + i + '"' + (it.verificado ? ' checked' : '') + '>' +
+        '<div><div class="nom">' + escaparHtml(nombreEquipo(it)) + '</div>' +
+        '<div class="det">' + det + '</div>' +
+        '<div style="margin-top:4px">' + textoCambio(it) + '</div>' + alertas +
+        '<div class="linea-orig" style="margin-top:4px">' + escaparHtml(it.linea) + '</div></div>' +
+        '<div class="precios"><div class="pv">' + formatoUsd(it.precio_venta) + '</div>' +
+        '<div class="orig">listado ' + formatoUsd(it.precio) + '</div>' +
+        (it.precio_venta_anterior !== undefined && it.cambio !== 'igual' ? '<div class="orig">antes ' + formatoUsd(it.precio_venta_anterior) + '</div>' : '') +
+        '</div></label>';
+    }).join('');
+
+    if (r.faltantes.length) {
+      const seguro = !r.diferenciaLecturas && !r.lineasSinLeer.length;
+      html += '<div class="bloque a"><label style="display:flex;gap:10px;align-items:flex-start">' +
+        '<input type="checkbox" id="sacar-faltantes" style="width:22px;height:22px"' + (seguro ? ' checked' : '') + '>' +
+        '<span><strong>Sacar de stock ' + r.faltantes.length + ' equipo(s) que no vinieron en este listado</strong><br>' +
+        r.faltantes.map(f => escaparHtml(nombreEquipo(f) + (f.bateria ? ' · 🔋' + f.bateria + '%' : ''))).join('<br>') +
+        '</span></label></div>';
+    }
+
+    html += '<div class="opciones"><button class="btn-acento" id="btn-confirmar">Confirmar y cargar</button>' +
+      '<button class="btn-sec" id="btn-cancelar">Cancelar</button></div>';
+
+    const tarjeta = mensajeHtml(html);
+    const actualizarBoton = () => {
+      const n = tarjeta.querySelectorAll('.fila input:checked').length;
+      tarjeta.querySelector('#btn-confirmar').textContent = 'Confirmar y cargar (' + n + ')';
+    };
+    tarjeta.querySelectorAll('.fila input').forEach(c => c.addEventListener('change', actualizarBoton));
+    actualizarBoton();
+
+    tarjeta.querySelector('#btn-cancelar').addEventListener('click', () => {
+      tarjeta.querySelectorAll('button,input').forEach(x => x.disabled = true);
+      mensaje('Cancelado. No se cargó nada. Podés pegar otro listado.', 'bot');
+      estado = 'esperandoListado';
+    });
+
+    tarjeta.querySelector('#btn-confirmar').addEventListener('click', async () => {
+      const elegidos = [...tarjeta.querySelectorAll('.fila input:checked')].map(c => items[Number(c.dataset.i)]);
+      const sacar = tarjeta.querySelector('#sacar-faltantes');
+      const idsSinStock = sacar && sacar.checked ? r.faltantes.map(f => f.id) : [];
+      if (!elegidos.length && !idsSinStock.length) { avisar('No hay nada tildado'); return; }
+      tarjeta.querySelectorAll('button,input').forEach(x => x.disabled = true);
+      const espera = mensajeHtml('<span class="puntos">Cargando en el stock</span>');
+      try {
+        const res = await llamarScript({ accion: 'aplicar', clave: clave, items: elegidos, idsSinStock: idsSinStock });
+        espera.remove();
+        mensaje('Listo ✅\n• ' + res.altas + ' equipos nuevos en stock\n• ' + res.actualizados + ' actualizados (precio y stock)\n• ' + res.bajas + ' sacados de stock\n\nEl catálogo público ya muestra los cambios.', 'bot');
+        estado = 'esperandoListado';
+      } catch (err) {
+        espera.remove();
+        mensaje('No se pudo cargar: ' + err.message + '. No se perdió nada, podés reintentar.', 'bot');
+        tarjeta.querySelectorAll('button,input').forEach(x => x.disabled = false);
+      }
+    });
+  }
+
+  /* ---------- Stock ---------- */
+  async function cargarStock() {
+    $('lista-stock').innerHTML = '<div class="vacio puntos">Cargando stock</div>';
+    try {
+      const r = await llamarScript({ accion: 'stock', clave: clave });
+      stock = r.items;
+      pintarStock();
+    } catch (err) {
+      $('lista-stock').innerHTML = '<div class="vacio">' + escaparHtml(err.message) + '</div>';
+    }
+  }
+
+  function pintarStock() {
+    const q = $('buscar').value.trim().toLowerCase();
+    document.querySelectorAll('[data-filtro]').forEach(b => b.classList.toggle('btn', b.dataset.filtro === filtro));
+    const lista = stock.filter(eq => {
+      const disponible = eq.disponible === 'SI' && Number(eq.cantidad) > 0;
+      if (filtro === 'sin') { if (disponible) return false; }
+      else if (!disponible) return false;
+      if (filtro === 'Nuevo' || filtro === 'Usado') { if (eq.tipo !== filtro) return false; }
+      return !q || (nombreEquipo(eq) + ' ' + eq.estado + ' ' + eq.marca).toLowerCase().includes(q);
+    }).sort((a, b) => String(a.modelo).localeCompare(String(b.modelo)) || Number(a.precio_venta) - Number(b.precio_venta));
+
+    if (!lista.length) { $('lista-stock').innerHTML = '<div class="vacio">No hay equipos para mostrar.</div>'; return; }
+    $('lista-stock').innerHTML = lista.map(eq => {
+      const disponible = eq.disponible === 'SI' && Number(eq.cantidad) > 0;
+      const det = [eq.tipo, eq.bateria ? '🔋 ' + eq.bateria + '%' : '', eq.estado, 'Stock: ' + eq.cantidad, 'Costo ' + formatoUsd(eq.precio_proveedor)]
+        .filter(Boolean).map(escaparHtml).join(' · ');
+      return '<div class="equipo' + (disponible ? '' : ' apagado') + '" data-id="' + escaparHtml(eq.id) + '">' +
+        '<div><div style="font-weight:600">' + escaparHtml(nombreEquipo(eq)) + '</div><div style="font-size:13px;color:var(--suave)">' + det + '</div></div>' +
+        '<div class="precio">' + formatoUsd(eq.precio_venta) + '</div>' +
+        '<div class="acciones">' +
+        (disponible ? '<button class="btn" data-acc="vendido">Vendí 1</button>' : '<button class="btn" data-acc="reponer">Volver a stock (1)</button>') +
+        '<button class="btn-sec" data-acc="precio">Cambiar precio</button>' +
+        (disponible ? '<button class="btn-sec" data-acc="sacar">Sacar de stock</button>' : '') +
+        '</div></div>';
+    }).join('');
+  }
+
+  $('buscar').addEventListener('input', pintarStock);
+  document.querySelectorAll('[data-filtro]').forEach(b => b.addEventListener('click', () => { filtro = b.dataset.filtro; pintarStock(); }));
+
+  $('lista-stock').addEventListener('click', async e => {
+    const boton = e.target.closest('button[data-acc]');
+    if (!boton) return;
+    const tarjeta = boton.closest('.equipo');
+    const eq = stock.find(x => String(x.id) === tarjeta.dataset.id);
+    const acc = boton.dataset.acc;
+
+    if (acc === 'precio') {
+      if (tarjeta.querySelector('.editor')) return;
+      const editor = document.createElement('form');
+      editor.className = 'editor acciones';
+      editor.innerHTML = '<input type="number" step="0.01" min="1" inputmode="decimal" placeholder="Nuevo precio de venta" style="flex:1 1 160px">' +
+        '<button class="btn">Guardar</button>';
+      tarjeta.appendChild(editor);
+      editor.querySelector('input').value = eq.precio_venta;
+      editor.querySelector('input').focus();
+      editor.addEventListener('submit', async ev => {
+        ev.preventDefault();
+        const valor = Number(editor.querySelector('input').value);
+        if (!(valor > 0)) return;
+        await editar(eq, { precio_venta: valor, motivo: 'Precio manual' });
+      });
+      return;
+    }
+    boton.disabled = true;
+    if (acc === 'vendido') await editar(eq, { cantidad: Number(eq.cantidad) - 1, motivo: 'Venta' });
+    if (acc === 'sacar') await editar(eq, { cantidad: 0, motivo: 'Sacado de stock' });
+    if (acc === 'reponer') await editar(eq, { cantidad: 1, motivo: 'Vuelve a stock' });
+  });
+
+  async function editar(eq, cambios) {
+    try {
+      await llamarScript({ accion: 'editar', clave: clave, id: eq.id, cambios: cambios });
+      avisar('Guardado');
+      await cargarStock();
+    } catch (err) { avisar('Error: ' + err.message); pintarStock(); }
+  }
+}
+</script>
+</body>
+</html>
