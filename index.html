@@ -21,11 +21,16 @@ button,input,select{font:inherit}
 .redes a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--oro-osc);border-radius:999px;color:var(--oro-claro);text-decoration:none;font-weight:600;font-size:15px}
 .redes svg{width:18px;height:18px}
 .controles{position:sticky;top:0;z-index:4;background:rgba(10,10,10,.94);backdrop-filter:blur(8px);padding:12px max(5vw,16px);display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--linea)}
+.cats{display:flex;gap:8px;overflow-x:auto;width:100%;padding-bottom:2px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cat{flex:none;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--oro-osc);background:transparent;color:var(--oro-claro);font-weight:600;cursor:pointer;font-size:15px}
+.cat.activa{background:linear-gradient(135deg,var(--oro-claro),var(--oro) 55%,var(--oro-osc));color:#0a0a0a;border-color:transparent}
 .seg{display:flex;background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:4px}
 .seg button{border:0;background:transparent;border-radius:9px;min-height:40px;padding:0 14px;font-weight:600;color:var(--suave);cursor:pointer}
 .seg button.activa{background:var(--oro);color:#0a0a0a}
 input[type=search],select{min-height:48px;border:1px solid var(--linea);border-radius:12px;padding:0 12px;font-size:16px;background:var(--panel);color:var(--ink)}
 input[type=search]{flex:1 1 200px}
+#modelo{flex:1 1 200px;max-width:100%}
 input::placeholder{color:#77726a}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--oro-claro);outline-offset:2px}
 main{max-width:1240px;margin:0 auto;padding:18px max(5vw,16px) 40px}
@@ -70,17 +75,21 @@ footer a{color:var(--oro-claro)}
 <section class="hero">
   <h1 class="dorado" id="tienda">Luxury Imports</h1>
   <div class="filete"></div>
-  <p id="sub">Equipos disponibles · precios en dólares</p>
+  <p id="sub">iPhone · Android · iPad · Mac · precios en dólares</p>
   <div class="redes" id="redes"></div>
 </section>
 
 <div class="controles">
+  <div class="cats" id="cats" role="tablist" aria-label="Categorías"></div>
   <div class="seg" role="tablist">
     <button class="activa" data-tipo="Todos">Todos</button>
     <button data-tipo="Nuevo">Nuevos</button>
     <button data-tipo="Usado">Usados</button>
   </div>
-  <input id="buscar" type="search" placeholder="Buscar: 15 Pro, 256, negro…" aria-label="Buscar">
+  <select id="modelo" aria-label="Filtrar por modelo">
+    <option value="">Todos los modelos</option>
+  </select>
+  <input id="buscar" type="search" placeholder="Buscar: 15 Pro, M3, 256…" aria-label="Buscar">
   <select id="orden" aria-label="Ordenar">
     <option value="modelo">Ordenar por modelo</option>
     <option value="menor">Precio: menor a mayor</option>
@@ -91,7 +100,7 @@ footer a{color:var(--oro-claro)}
 <main>
   <div class="aviso" role="note">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>
-    <p><strong>La lista de teléfonos se actualiza semanalmente.</strong> El stock y los precios pueden variar al momento de consultar.</p>
+    <p><strong>La lista de productos se actualiza semanalmente.</strong> El stock y los precios pueden variar al momento de consultar.</p>
   </div>
   <p class="info" id="info"></p>
   <div class="grilla cargando" id="grilla">
@@ -151,13 +160,13 @@ footer a{color:var(--oro-claro)}
     return par ? par[1] : '#5a5a5a';
   }
 
-  function claveProducto(eq) { return [eq.tipo, eq.marca, eq.modelo, eq.capacidad_gb].join('|').toLowerCase(); }
+  function claveProducto(eq) { return [eq.tipo, eq.marca, eq.modelo, eq.detalle, eq.capacidad_gb].join('|').toLowerCase(); }
 
   function agrupar(lista) {
     const grupos = {};
     lista.forEach(eq => {
       const k = claveProducto(eq);
-      if (!grupos[k]) grupos[k] = { clave: k, tipo: eq.tipo, marca: eq.marca, modelo: eq.modelo, capacidad_gb: eq.capacidad_gb, variantes: [] };
+      if (!grupos[k]) grupos[k] = { clave: k, tipo: eq.tipo, marca: eq.marca, modelo: eq.modelo, detalle: eq.detalle, categoria: eq.categoria, capacidad_gb: eq.capacidad_gb, variantes: [] };
       grupos[k].variantes.push(eq);
     });
     return Object.values(grupos).map(g => {
@@ -213,14 +222,14 @@ footer a{color:var(--oro-claro)}
           '<span class="punto" style="background:' + colorHex(x.color) + '"></span>' + escaparHtml(etiquetaVariante(g, x)) + '</button>').join('') + '</div>';
     }
     const texto = encodeURIComponent(usado
-      ? 'Hola Luxury Imports! Me interesa el ' + [g.modelo, cap].filter(Boolean).join(' ') + ' usado' +
+      ? 'Hola Luxury Imports! Me interesa el ' + [g.modelo, g.detalle, cap].filter(Boolean).join(' ') + ' usado' +
         (b > 0 ? ' con batería ' + b + '%' : '') + ' a ' + formatoUsd(v.precio) + '. ¿Sigue disponible? ¿Qué colores tienen?'
-      : 'Hola Luxury Imports! Me interesa el ' + [g.modelo, cap, v.color].filter(Boolean).join(' ') +
+      : 'Hola Luxury Imports! Me interesa el ' + [g.modelo, g.detalle, cap, v.color].filter(Boolean).join(' ') +
         ' a ' + formatoUsd(v.precio) + '. ¿Sigue disponible?');
     const boton = whatsapp ? '<a class="consultar" href="https://wa.me/' + whatsapp + '?text=' + texto + '" target="_blank" rel="noopener">Consultar</a>' : '';
     const desde = g.minimo !== g.maximo ? '<div class="desde">Desde ' + formatoUsd(g.minimo) + '</div>' : '';
     return '<div class="arriba"><div><div class="modelo">' + escaparHtml(g.modelo) + '</div>' +
-      '<div class="specs">' + escaparHtml(cap) + '</div>' + desde + '</div>' +
+      '<div class="specs">' + escaparHtml([g.detalle, cap].filter(Boolean).join(' · ')) + '</div>' + desde + '</div>' +
       '<span class="tipo ' + escaparHtml(g.tipo) + '">' + escaparHtml(g.tipo) + '</span></div>' +
       colores + bateria +
       (v.estado ? '<div class="estado">' + escaparHtml(v.estado) + '</div>' : '') +
@@ -228,16 +237,56 @@ footer a{color:var(--oro-claro)}
   }
 
   let gruposVisibles = [];
+  let categoria = 'Todas';
+  const CATEGORIAS = ['iPhone', 'Android', 'iPad', 'Mac', 'Otros'];
+  function ordenCategoria(c) { const i = CATEGORIAS.indexOf(c); return i === -1 ? 99 : i; }
+
+  /** Pestañas de categorías: solo las que tienen productos (se ocultan si hay una sola). */
+  function cargarCategorias() {
+    const presentes = CATEGORIAS.filter(c => equipos.some(eq => (eq.categoria || 'Otros') === c));
+    const cont = document.getElementById('cats');
+    if (presentes.length < 2) { cont.innerHTML = ''; cont.hidden = true; categoria = 'Todas'; return; }
+    cont.hidden = false;
+    if (categoria !== 'Todas' && presentes.indexOf(categoria) === -1) categoria = 'Todas';
+    cont.innerHTML = ['Todas'].concat(presentes).map(c =>
+      '<button type="button" class="cat' + (c === categoria ? ' activa' : '') + '" data-cat="' + escaparHtml(c) + '">' +
+      escaparHtml(c === 'Todas' ? 'Todo' : c) + '</button>').join('');
+  }
+
+  document.getElementById('cats').addEventListener('click', e => {
+    const b = e.target.closest('button[data-cat]');
+    if (!b) return;
+    categoria = b.dataset.cat;
+    cargarCategorias();
+    cargarModelos();
+    pintar();
+  });
+
+  /** Lista desplegable con los modelos disponibles (según Nuevos/Usados elegido). */
+  function cargarModelos() {
+    const select = document.getElementById('modelo');
+    const actual = select.value;
+    const modelos = [...new Set(equipos.filter(eq => (tipo === 'Todos' || eq.tipo === tipo) && (categoria === 'Todas' || eq.categoria === categoria))
+      .map(eq => eq.modelo).filter(Boolean))]
+      .sort((a, b) => String(a).localeCompare(String(b), 'es', { numeric: true }));
+    select.innerHTML = '<option value="">Todos los modelos</option>' +
+      modelos.map(m => '<option value="' + escaparHtml(m) + '">' + escaparHtml(m) + '</option>').join('');
+    select.value = modelos.indexOf(actual) !== -1 ? actual : '';
+  }
 
   function pintar() {
     const q = document.getElementById('buscar').value.trim().toLowerCase();
     const orden = document.getElementById('orden').value;
+    const modeloElegido = document.getElementById('modelo').value;
     const filtrados = equipos.filter(eq => (tipo === 'Todos' || eq.tipo === tipo) &&
+      (categoria === 'Todas' || eq.categoria === categoria) &&
+      (!modeloElegido || eq.modelo === modeloElegido) &&
       (!q || (eq.marca + ' ' + nombreEquipo(eq.tipo === 'Usado' ? Object.assign({}, eq, { color: '' }) : eq) + ' ' + eq.estado).toLowerCase().includes(q)));
     gruposVisibles = agrupar(filtrados);
     if (orden === 'menor') gruposVisibles.sort((a, b) => a.minimo - b.minimo);
     else if (orden === 'mayor') gruposVisibles.sort((a, b) => b.minimo - a.minimo);
-    else gruposVisibles.sort((a, b) => String(a.modelo).localeCompare(String(b.modelo), 'es', { numeric: true }) ||
+    else gruposVisibles.sort((a, b) => ordenCategoria(a.categoria) - ordenCategoria(b.categoria) ||
+      String(a.modelo).localeCompare(String(b.modelo), 'es', { numeric: true }) ||
       Number(a.capacidad_gb || 0) - Number(b.capacidad_gb || 0) || a.minimo - b.minimo);
 
     document.getElementById('info').textContent = gruposVisibles.length + (gruposVisibles.length === 1 ? ' producto disponible' : ' productos disponibles');
@@ -260,10 +309,12 @@ footer a{color:var(--oro-claro)}
   document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
     tipo = b.dataset.tipo;
     document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('activa', x === b));
+    cargarModelos();
     pintar();
   }));
   document.getElementById('buscar').addEventListener('input', pintar);
   document.getElementById('orden').addEventListener('change', pintar);
+  document.getElementById('modelo').addEventListener('change', pintar);
 
   pintarRedes('luxury._imports');
 
@@ -280,7 +331,10 @@ footer a{color:var(--oro-claro)}
         const ultima = new Date(Math.max.apply(null, fechas));
         document.getElementById('sub').textContent = 'Stock actualizado el ' + ultima.toLocaleDateString('es-AR') + ' · precios en dólares';
       }
+      equipos.forEach(eq => { if (!eq.categoria) eq.categoria = 'Otros'; });
       grilla.classList.remove('cargando');
+      cargarCategorias();
+      cargarModelos();
       pintar();
     })
     .catch(() => {
