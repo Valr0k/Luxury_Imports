@@ -160,78 +160,120 @@ footer a{color:var(--oro-claro)}
     return par ? par[1] : '#5a5a5a';
   }
 
-  function claveProducto(eq) { return [eq.tipo, eq.marca, eq.modelo, eq.detalle, eq.capacidad_gb].join('|').toLowerCase(); }
+  /** Chip de Mac/iPad (M3, M2 Pro...). Es parte del producto: un M2 y un M3 son productos distintos. */
+  function chipDe(detalle) {
+    const m = String(detalle || '').match(/\bM\d+(?:\s?(?:Pro|Max|Ultra))?\b/i);
+    return m ? m[0].toUpperCase().replace(/\s?(PRO|MAX|ULTRA)$/, (x, s) => ' ' + s.charAt(0) + s.slice(1).toLowerCase()) : '';
+  }
+  /** Lo que queda del detalle sin el chip: RAM, pantalla, Wi-Fi/Cellular (es la "configuración"). */
+  function configDe(detalle) {
+    const sinChip = String(detalle || '').replace(/\bM\d+(?:\s?(?:Pro|Max|Ultra))?\b/i, '');
+    return sinChip.replace(/^[\s·,|\/-]+|[\s·,|\/-]+$/g, '').replace(/\s*[·,|]\s*[·,|]\s*/g, ' · ');
+  }
+  function textoCapacidad(gb) {
+    return gb ? (gb >= 1024 ? gb / 1024 + ' TB' : gb + ' GB') : '';
+  }
+
+  // Un producto = mismo tipo, marca, modelo y chip. RAM, capacidad y color se eligen dentro de la tarjeta.
+  function claveProducto(eq) { return [eq.tipo, eq.marca, eq.modelo, chipDe(eq.detalle)].join('|').toLowerCase(); }
 
   function agrupar(lista) {
     const grupos = {};
     lista.forEach(eq => {
       const k = claveProducto(eq);
-      if (!grupos[k]) grupos[k] = { clave: k, tipo: eq.tipo, marca: eq.marca, modelo: eq.modelo, detalle: eq.detalle, categoria: eq.categoria, capacidad_gb: eq.capacidad_gb, variantes: [] };
-      grupos[k].variantes.push(eq);
+      if (!grupos[k]) grupos[k] = { clave: k, tipo: eq.tipo, marca: eq.marca, modelo: eq.modelo, chip: chipDe(eq.detalle), categoria: eq.categoria, items: [] };
+      grupos[k].items.push(eq);
     });
     return Object.values(grupos).map(g => {
-      if (g.tipo === 'Usado') {
-        // En usados el color no se muestra: equipos con igual batería, estado y precio son la misma opción.
-        const vistos = {};
-        g.variantes = g.variantes.filter(v => {
-          const k = [v.bateria, v.estado, v.precio].join('|');
-          if (vistos[k]) return false;
-          vistos[k] = true;
-          return true;
-        });
-      }
-      g.variantes.sort((a, b) => a.precio - b.precio || Number(b.bateria || 0) - Number(a.bateria || 0));
-      g.minimo = g.variantes[0].precio;
-      g.maximo = g.variantes[g.variantes.length - 1].precio;
+      // Configuraciones (RAM / capacidad / conectividad), ordenadas de menor a mayor
+      const porConfig = {};
+      g.items.forEach(eq => {
+        const etiqueta = [configDe(eq.detalle), textoCapacidad(eq.capacidad_gb)].filter(Boolean).join(' · ');
+        const k = etiqueta.toLowerCase();
+        if (!porConfig[k]) porConfig[k] = { etiqueta: etiqueta, capacidad: Number(eq.capacidad_gb || 0), variantes: [] };
+        porConfig[k].variantes.push(eq);
+      });
+      g.configs = Object.values(porConfig).map(c => {
+        if (g.tipo === 'Usado') {
+          // En usados el color no se muestra: igual batería, estado y precio es la misma opción
+          const vistos = {};
+          c.variantes = c.variantes.filter(v => {
+            const k = [v.bateria, v.estado, v.precio].join('|');
+            if (vistos[k]) return false;
+            vistos[k] = true;
+            return true;
+          });
+        }
+        c.variantes.sort((a, b) => a.precio - b.precio || Number(b.bateria || 0) - Number(a.bateria || 0));
+        c.minimo = c.variantes[0].precio;
+        return c;
+      }).sort((a, b) => a.capacidad - b.capacidad || a.minimo - b.minimo || a.etiqueta.localeCompare(b.etiqueta, 'es', { numeric: true }));
+      g.minimo = Math.min.apply(null, g.configs.map(c => c.minimo));
+      g.maximo = Math.max.apply(null, g.items.map(eq => eq.precio));
       return g;
     });
   }
 
-  function etiquetaVariante(g, v) {
-    if (g.tipo === 'Usado') {
+  function etiquetaVariante(c, v, usado) {
+    if (usado) {
       const b = Number(v.bateria);
       const base = b > 0 ? '🔋 ' + b + '%' : 'Batería s/d';
-      const repetida = g.variantes.filter(x => Number(x.bateria) === b).length > 1;
+      const repetida = c.variantes.filter(x => Number(x.bateria) === b).length > 1;
       return base + (repetida ? ' · ' + formatoUsd(v.precio) : '');
     }
-    const mismoColor = g.variantes.filter(x => String(x.color).toLowerCase() === String(v.color).toLowerCase()).length > 1;
-    const b = Number(v.bateria);
-    return (v.color || 'Único') + (mismoColor && b > 0 ? ' · ' + b + '%' : '');
+    const mismoColor = c.variantes.filter(x => String(x.color).toLowerCase() === String(v.color).toLowerCase()).length > 1;
+    return (v.color || 'Único') + (mismoColor ? ' · ' + formatoUsd(v.precio) : '');
+  }
+
+  function botones(g, nivel, opciones, elegido, etiqueta, conPunto) {
+    return '<div class="colores" role="radiogroup">' + opciones.map((x, j) =>
+      '<button type="button" class="color' + (j === elegido ? ' elegido' : '') + '" role="radio" aria-checked="' + (j === elegido) +
+      '" data-g="' + escaparHtml(g.clave) + '" data-nivel="' + nivel + '" data-v="' + j + '">' +
+      (conPunto ? '<span class="punto" style="background:' + colorHex(x.color) + '"></span>' : '') +
+      escaparHtml(etiqueta(x)) + '</button>').join('') + '</div>';
   }
 
   function tarjetaHtml(g) {
-    const i = Math.min(seleccion[g.clave] || 0, g.variantes.length - 1);
-    const v = g.variantes[i];
-    const cap = g.capacidad_gb ? (g.capacidad_gb >= 1024 ? g.capacidad_gb / 1024 + ' TB' : g.capacidad_gb + ' GB') : '';
+    const sel = seleccion[g.clave] || { config: 0, variante: 0 };
+    const ci = Math.min(sel.config, g.configs.length - 1);
+    const c = g.configs[ci];
+    const vi = Math.min(sel.variante, c.variantes.length - 1);
+    const v = c.variantes[vi];
+    const usado = g.tipo === 'Usado';
     const b = Number(v.bateria);
     const bateria = v.bateria !== '' && v.bateria !== null && b > 0
       ? '<div class="bateria"><span>Batería ' + b + '%</span><div class="pila"><span style="width:' + Math.min(100, b) + '%;background:' + colorBateria(b) + '"></span></div></div>' : '';
-    const usado = g.tipo === 'Usado';
-    let colores = '';
-    if (usado) {
-      colores = (g.variantes.length > 1
-        ? '<div class="colores-titulo">Elegí la batería · ' + g.variantes.length + ' opciones</div>' +
-          '<div class="colores" role="radiogroup" aria-label="Batería">' + g.variantes.map((x, j) =>
-            '<button type="button" class="color' + (j === i ? ' elegido' : '') + '" role="radio" aria-checked="' + (j === i) + '" data-g="' + escaparHtml(g.clave) + '" data-v="' + j + '">' +
-            escaparHtml(etiquetaVariante(g, x)) + '</button>').join('') + '</div>'
-        : '') + '<div class="consultar-color">Color: a consultar</div>';
-    } else if (g.variantes.length > 1 || v.color) {
-      colores = '<div class="colores-titulo">' + (g.variantes.length > 1 ? 'Elegí el color · ' + g.variantes.length + (new Set(g.variantes.map(x => String(x.color).toLowerCase())).size === g.variantes.length ? ' colores' : ' opciones') : 'Color') + '</div>' +
-        '<div class="colores" role="radiogroup" aria-label="Color">' + g.variantes.map((x, j) =>
-          '<button type="button" class="color' + (j === i ? ' elegido' : '') + '" role="radio" aria-checked="' + (j === i) + '" data-g="' + escaparHtml(g.clave) + '" data-v="' + j + '">' +
-          '<span class="punto" style="background:' + colorHex(x.color) + '"></span>' + escaparHtml(etiquetaVariante(g, x)) + '</button>').join('') + '</div>';
+
+    let selectores = '';
+    if (g.configs.length > 1) {
+      const soloCapacidad = g.items.every(eq => !configDe(eq.detalle));
+      selectores += '<div class="colores-titulo">' + (soloCapacidad ? 'Elegí la capacidad' : 'Elegí la versión') + ' · ' + g.configs.length + ' opciones</div>' +
+        botones(g, 'config', g.configs, ci, x => x.etiqueta + (g.minimo !== g.maximo ? ' · ' + formatoUsd(x.minimo) : ''), false);
     }
+    if (usado) {
+      if (c.variantes.length > 1) {
+        selectores += '<div class="colores-titulo">Elegí la batería · ' + c.variantes.length + ' opciones</div>' +
+          botones(g, 'variante', c.variantes, vi, x => etiquetaVariante(c, x, true), false);
+      }
+      selectores += '<div class="consultar-color">Color: a consultar</div>';
+    } else if (c.variantes.length > 1 || v.color) {
+      selectores += '<div class="colores-titulo">' + (c.variantes.length > 1 ? 'Elegí el color · ' + c.variantes.length + ' opciones' : 'Color') + '</div>' +
+        botones(g, 'variante', c.variantes, vi, x => etiquetaVariante(c, x, false), true);
+    }
+
+    const nombre = [g.modelo, g.chip, c.etiqueta].filter(Boolean).join(' ');
     const texto = encodeURIComponent(usado
-      ? 'Hola Luxury Imports! Me interesa el ' + [g.modelo, g.detalle, cap].filter(Boolean).join(' ') + ' usado' +
-        (b > 0 ? ' con batería ' + b + '%' : '') + ' a ' + formatoUsd(v.precio) + '. ¿Sigue disponible? ¿Qué colores tienen?'
-      : 'Hola Luxury Imports! Me interesa el ' + [g.modelo, g.detalle, cap, v.color].filter(Boolean).join(' ') +
+      ? 'Hola Luxury Imports! Me interesa el ' + nombre + ' usado' + (b > 0 ? ' con batería ' + b + '%' : '') +
+        ' a ' + formatoUsd(v.precio) + '. ¿Sigue disponible? ¿Qué colores tienen?'
+      : 'Hola Luxury Imports! Me interesa el ' + nombre + (v.color ? ' ' + v.color : '') +
         ' a ' + formatoUsd(v.precio) + '. ¿Sigue disponible?');
     const boton = whatsapp ? '<a class="consultar" href="https://wa.me/' + whatsapp + '?text=' + texto + '" target="_blank" rel="noopener">Consultar</a>' : '';
     const desde = g.minimo !== g.maximo ? '<div class="desde">Desde ' + formatoUsd(g.minimo) + '</div>' : '';
+    const specs = g.configs.length > 1 ? (g.chip || '') : [g.chip, c.etiqueta].filter(Boolean).join(' · ');
     return '<div class="arriba"><div><div class="modelo">' + escaparHtml(g.modelo) + '</div>' +
-      '<div class="specs">' + escaparHtml([g.detalle, cap].filter(Boolean).join(' · ')) + '</div>' + desde + '</div>' +
+      (specs ? '<div class="specs">' + escaparHtml(specs) + '</div>' : '') + desde + '</div>' +
       '<span class="tipo ' + escaparHtml(g.tipo) + '">' + escaparHtml(g.tipo) + '</span></div>' +
-      colores + bateria +
+      selectores + bateria +
       (v.estado ? '<div class="estado">' + escaparHtml(v.estado) + '</div>' : '') +
       '<div class="abajo"><div class="precio dorado">' + formatoUsd(v.precio) + '</div>' + boton + '</div>';
   }
@@ -287,7 +329,7 @@ footer a{color:var(--oro-claro)}
     else if (orden === 'mayor') gruposVisibles.sort((a, b) => b.minimo - a.minimo);
     else gruposVisibles.sort((a, b) => ordenCategoria(a.categoria) - ordenCategoria(b.categoria) ||
       String(a.modelo).localeCompare(String(b.modelo), 'es', { numeric: true }) ||
-      Number(a.capacidad_gb || 0) - Number(b.capacidad_gb || 0) || a.minimo - b.minimo);
+      String(a.chip).localeCompare(String(b.chip), 'es', { numeric: true }) || a.minimo - b.minimo);
 
     document.getElementById('info').textContent = gruposVisibles.length + (gruposVisibles.length === 1 ? ' producto disponible' : ' productos disponibles');
     if (!gruposVisibles.length) { grilla.innerHTML = '<div class="vacio">No hay equipos con ese filtro.</div>'; return; }
@@ -299,10 +341,13 @@ footer a{color:var(--oro-claro)}
     if (!boton) return;
     const g = gruposVisibles.find(x => x.clave === boton.dataset.g);
     if (!g) return;
-    seleccion[g.clave] = Number(boton.dataset.v);
+    const actual = seleccion[g.clave] || { config: 0, variante: 0 };
+    const n = Number(boton.dataset.v);
+    // Al cambiar de capacidad se vuelve a la primera opción de color/batería de esa capacidad
+    seleccion[g.clave] = boton.dataset.nivel === 'config' ? { config: n, variante: 0 } : { config: actual.config, variante: n };
     const tarjeta = boton.closest('.tarjeta');
     tarjeta.innerHTML = tarjetaHtml(g);
-    const nuevo = tarjeta.querySelector('button.color[data-v="' + boton.dataset.v + '"]');
+    const nuevo = tarjeta.querySelector('button.color[data-nivel="' + boton.dataset.nivel + '"][data-v="' + boton.dataset.v + '"]');
     if (nuevo) nuevo.focus();
   });
 
