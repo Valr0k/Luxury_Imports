@@ -173,7 +173,7 @@ input,textarea{width:100%;font-size:16px;border:1px solid var(--linea);border-ra
     $('titulo-tienda').textContent = configTienda.NOMBRE_TIENDA || 'Luxury Imports';
     $('login').classList.add('oculto');
     $('app').classList.remove('oculto');
-    mensaje('¡Hola! Pegá el listado del proveedor tal cual te llegó. Te pregunto si son nuevos o usados, lo leo dos veces para verificarlo y te muestro qué cambia antes de cargar.\n\nPrecio de venta = precio del listado + US$ ' + configTienda.MARGEN_USD + ', redondeado hacia arriba.', 'bot');
+    mensaje('¡Hola! Pegá el listado del proveedor tal cual te llegó (iPhone, Android, iPad, Mac u otros). Te pregunto si son nuevos o usados, lo leo dos veces para verificarlo y te muestro qué cambia antes de cargar.\n\nPrecio de venta = precio del listado + US$ ' + configTienda.MARGEN_USD + ', redondeado hacia arriba.', 'bot');
   }
 
   $('form-login').addEventListener('submit', async e => {
@@ -298,7 +298,7 @@ input,textarea{width:100%;font-size:16px;border:1px solid var(--linea);border-ra
     html += items.map((it, i) => {
       const alertas = it.errores.map(e => '<div class="alerta e">✕ ' + escaparHtml(e) + '</div>').join('') +
         it.avisos.map(a => '<div class="alerta a">! ' + escaparHtml(a) + '</div>').join('');
-      const det = [it.tipo, it.bateria !== null ? '🔋 ' + it.bateria + '%' : '', it.estado, it.cantidad > 1 ? it.cantidad + ' u.' : '']
+      const det = [it.categoria, it.tipo, it.bateria !== null ? '🔋 ' + it.bateria + '%' : '', it.estado, it.cantidad > 1 ? it.cantidad + ' u.' : '']
         .filter(Boolean).map(escaparHtml).join(' · ');
       return '<label class="fila">' +
         '<input type="checkbox" data-i="' + i + '"' + (it.verificado ? ' checked' : '') + '>' +
@@ -378,13 +378,13 @@ input,textarea{width:100%;font-size:16px;border:1px solid var(--linea);border-ra
       if (filtro === 'sin') { if (disponible) return false; }
       else if (!disponible) return false;
       if (filtro === 'Nuevo' || filtro === 'Usado') { if (eq.tipo !== filtro) return false; }
-      return !q || (nombreEquipo(eq) + ' ' + eq.estado + ' ' + eq.marca).toLowerCase().includes(q);
+      return !q || (nombreEquipo(eq) + ' ' + eq.estado + ' ' + eq.marca + ' ' + eq.categoria).toLowerCase().includes(q);
     }).sort((a, b) => String(a.modelo).localeCompare(String(b.modelo)) || Number(a.precio_venta) - Number(b.precio_venta));
 
     if (!lista.length) { $('lista-stock').innerHTML = '<div class="vacio">No hay equipos para mostrar.</div>'; return; }
     $('lista-stock').innerHTML = lista.map(eq => {
       const disponible = eq.disponible === 'SI' && Number(eq.cantidad) > 0;
-      const det = [eq.tipo, eq.bateria ? '🔋 ' + eq.bateria + '%' : '', eq.estado, 'Stock: ' + eq.cantidad, 'Costo ' + formatoUsd(eq.precio_proveedor)]
+      const det = [eq.categoria, eq.tipo, eq.bateria ? '🔋 ' + eq.bateria + '%' : '', eq.estado, 'Stock: ' + eq.cantidad, 'Costo ' + formatoUsd(eq.precio_proveedor)]
         .filter(Boolean).map(escaparHtml).join(' · ');
       return '<div class="equipo' + (disponible ? '' : ' apagado') + '" data-id="' + escaparHtml(eq.id) + '">' +
         '<div><div style="font-weight:600">' + escaparHtml(nombreEquipo(eq)) + '</div><div style="font-size:13px;color:var(--suave)">' + det + '</div></div>' +
