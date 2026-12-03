@@ -34,7 +34,33 @@ input[type=search]{flex:1 1 200px}
 input::placeholder{color:#77726a}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--oro-claro);outline-offset:2px}
 main{max-width:1240px;margin:0 auto;padding:18px max(5vw,16px) 40px}
-.grilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.grilla{display:block}
+.grilla.cargando{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.seccion{margin-bottom:26px}
+.seccion h2{font-family:Cinzel,serif;font-size:22px;margin:0 0 10px;color:var(--oro-claro);letter-spacing:.03em;display:flex;align-items:center;gap:10px}
+.seccion h2 span{font-family:Geist,sans-serif;font-size:13px;color:var(--suave);font-weight:500;letter-spacing:0}
+.seccion h2::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--oro-osc),transparent)}
+.grilla-mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.mini{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:5px;padding:12px;min-height:122px;border-radius:14px;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--linea);color:var(--ink);transition:border-color .2s,transform .15s}
+.mini:hover{border-color:var(--oro-osc)}
+.mini:active{transform:scale(.98)}
+.mini:focus-visible{outline:2px solid var(--oro-claro);outline-offset:2px}
+.mini-tipo{align-self:flex-start;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid}
+.mini-tipo.Nuevo{color:var(--oro-claro);border-color:var(--oro)}.mini-tipo.Usado{color:var(--suave);border-color:#4a463f}
+.mini-nombre{font-weight:700;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mini-sub{font-size:12.5px;color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-precio{margin-top:auto;font-size:17px;white-space:nowrap}
+.mini-precio small{font-size:11px;color:var(--suave);font-weight:500}
+.hoja{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center}
+.hoja[hidden]{display:none}
+.hoja-fondo{position:absolute;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(3px)}
+.hoja-panel{position:relative;width:min(460px,94vw);max-height:88vh;overflow:auto;border-radius:18px;animation:subir .2s ease-out}
+.hoja-panel .tarjeta{border-color:var(--oro-osc);padding-top:22px}
+.hoja-cerrar{position:absolute;top:10px;right:10px;z-index:1;width:40px;height:40px;border-radius:50%;border:1px solid var(--linea);background:#0d0d0d;color:var(--ink);font-size:16px;cursor:pointer}
+.hoja-panel .arriba{padding-right:44px}
+@keyframes subir{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@media(max-width:600px){.hoja{align-items:flex-end}.hoja-panel{width:100%;max-height:90vh;border-radius:18px 18px 0 0}}
+@media (prefers-reduced-motion:reduce){.hoja-panel{animation:none}}
 .tarjeta{background:linear-gradient(180deg,var(--panel2),var(--panel));border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;border:1px solid var(--linea);transition:border-color .2s}
 .tarjeta:hover{border-color:var(--oro-osc)}
 .arriba{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
@@ -52,7 +78,7 @@ main{max-width:1240px;margin:0 auto;padding:18px max(5vw,16px) 40px}
 .consultar{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:linear-gradient(135deg,var(--oro-claro),var(--oro) 55%,var(--oro-osc));color:#0a0a0a;font-weight:700;text-decoration:none}
 .info{color:var(--suave);font-size:14px;margin:0 0 12px}
 .vacio{text-align:center;color:var(--suave);padding:60px 10px;grid-column:1/-1}
-.cargando .tarjeta{height:230px;background:linear-gradient(90deg,var(--panel) 0,#1f1d19 50%,var(--panel) 100%);background-size:200% 100%;animation:brillo 1.3s infinite}
+.cargando .tarjeta{height:122px;background:linear-gradient(90deg,var(--panel) 0,#1f1d19 50%,var(--panel) 100%);background-size:200% 100%;animation:brillo 1.3s infinite}
 @keyframes brillo{to{background-position:-200% 0}}
 .colores-titulo{font-size:13px;color:var(--suave)}
 .colores{display:flex;flex-wrap:wrap;gap:6px}
@@ -107,6 +133,14 @@ footer a{color:var(--oro-claro)}
     <div class="tarjeta"></div><div class="tarjeta"></div><div class="tarjeta"></div>
   </div>
 </main>
+
+<div class="hoja" id="hoja" hidden>
+  <div class="hoja-fondo" data-cerrar></div>
+  <div class="hoja-panel" role="dialog" aria-modal="true" aria-label="Detalle del producto">
+    <button type="button" class="hoja-cerrar" data-cerrar aria-label="Cerrar">✕</button>
+    <article class="tarjeta" id="hoja-tarjeta"></article>
+  </div>
+</div>
 
 <footer id="pie">Luxury Imports</footer>
 
@@ -264,7 +298,7 @@ footer a{color:var(--oro-claro)}
 
   let gruposVisibles = [];
   let categoria = 'Todas';
-  const CATEGORIAS = ['iPhone', 'Android', 'iPad', 'Mac', 'Otros'];
+  const CATEGORIAS = ['iPhone', 'Android', 'iPad', 'Tablets', 'Mac', 'Notebooks', 'Relojes', 'Audio', 'Consolas', 'Accesorios', 'Otros'];
   function ordenCategoria(c) { const i = CATEGORIAS.indexOf(c); return i === -1 ? 99 : i; }
 
   /** Pestañas de categorías: solo las que tienen productos (se ocultan si hay una sola). */
@@ -317,19 +351,79 @@ footer a{color:var(--oro-claro)}
 
     document.getElementById('info').textContent = gruposVisibles.length + (gruposVisibles.length === 1 ? ' producto disponible' : ' productos disponibles');
     if (!gruposVisibles.length) { grilla.innerHTML = '<div class="vacio">No hay equipos con ese filtro.</div>'; return; }
-    grilla.innerHTML = gruposVisibles.map(g => '<article class="tarjeta" data-clave="' + escaparHtml(g.clave) + '">' + tarjetaHtml(g) + '</article>').join('');
+    const lista = gs => '<div class="grilla-mini">' + gs.map(miniHtml).join('') + '</div>';
+    if (categoria === 'Todas' && orden === 'modelo' && !modeloElegido) {
+      // Una lista por categoría: iPhone, Android, Mac, Audio, Consolas...
+      const secciones = {};
+      gruposVisibles.forEach(g => { (secciones[g.categoria || 'Otros'] = secciones[g.categoria || 'Otros'] || []).push(g); });
+      grilla.innerHTML = Object.keys(secciones).sort((a, b) => ordenCategoria(a) - ordenCategoria(b)).map(c =>
+        '<section class="seccion"><h2>' + escaparHtml(c) + ' <span>' + secciones[c].length + '</span></h2>' + lista(secciones[c]) + '</section>').join('');
+    } else {
+      grilla.innerHTML = lista(gruposVisibles);
+    }
   }
 
+  /** Tarjeta chica: solo el modelo y el precio desde. El detalle se abre al tocarla. */
+  function miniHtml(g) {
+    const conMarca = (g.marca && g.marca !== 'Apple' ? g.marca + ' ' : '') + g.modelo;
+    let sub = g.chip || '';
+    if (g.tipo === 'Usado') {
+      const bats = g.items.map(eq => Number(eq.bateria)).filter(b => b > 0);
+      if (bats.length) {
+        const bmin = Math.min.apply(null, bats), bmax = Math.max.apply(null, bats);
+        sub = [sub, '🔋 ' + (bmin === bmax ? bmin + '%' : bmin + '–' + bmax + '%')].filter(Boolean).join(' · ');
+      }
+    } else if (g.configs.length > 1) {
+      sub = [sub, g.configs.length + ' versiones'].filter(Boolean).join(' · ');
+    } else if (g.configs[0].etiqueta) {
+      sub = [sub, g.configs[0].etiqueta].filter(Boolean).join(' · ');
+    }
+    return '<button type="button" class="mini" data-g="' + escaparHtml(g.clave) + '">' +
+      '<span class="mini-tipo ' + escaparHtml(g.tipo) + '">' + escaparHtml(g.tipo) + '</span>' +
+      '<span class="mini-nombre">' + escaparHtml(conMarca) + '</span>' +
+      (sub ? '<span class="mini-sub">' + escaparHtml(sub) + '</span>' : '') +
+      '<span class="mini-precio">' + (g.minimo !== g.maximo ? '<small>Desde</small> ' : '') +
+      '<b class="dorado">' + formatoUsd(g.minimo) + '</b></span></button>';
+  }
+
+  /* ---- Panel de detalle ---- */
+  const hoja = document.getElementById('hoja');
+  const hojaTarjeta = document.getElementById('hoja-tarjeta');
+  let grupoAbierto = null;
+  let foco = null;
+  function abrir(g) {
+    grupoAbierto = g;
+    foco = document.activeElement;
+    hojaTarjeta.innerHTML = tarjetaHtml(g);
+    hoja.hidden = false;
+    document.body.style.overflow = 'hidden';
+    hoja.querySelector('.hoja-cerrar').focus();
+  }
+  function cerrar() {
+    hoja.hidden = true;
+    document.body.style.overflow = '';
+    grupoAbierto = null;
+    if (foco) foco.focus();
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !hoja.hidden) cerrar(); });
+
   grilla.addEventListener('click', e => {
+    const mini = e.target.closest('button.mini');
+    if (!mini) return;
+    const g = gruposVisibles.find(x => x.clave === mini.dataset.g);
+    if (g) abrir(g);
+  });
+
+  hoja.addEventListener('click', e => {
+    if (e.target.closest('[data-cerrar]')) { cerrar(); return; }
     const boton = e.target.closest('button.color');
-    if (!boton) return;
-    const g = gruposVisibles.find(x => x.clave === boton.dataset.g);
-    if (!g) return;
+    if (!boton || !grupoAbierto) return;
+    const g = grupoAbierto;
     const actual = seleccion[g.clave] || { config: 0, variante: 0 };
     const n = Number(boton.dataset.v);
     // Al cambiar de capacidad se vuelve a la primera opción de color/batería de esa capacidad
     seleccion[g.clave] = boton.dataset.nivel === 'config' ? { config: n, variante: 0 } : { config: actual.config, variante: n };
-    const tarjeta = boton.closest('.tarjeta');
+    const tarjeta = hojaTarjeta;
     tarjeta.innerHTML = tarjetaHtml(g);
     const nuevo = tarjeta.querySelector('button.color[data-nivel="' + boton.dataset.nivel + '"][data-v="' + boton.dataset.v + '"]');
     if (nuevo) nuevo.focus();
