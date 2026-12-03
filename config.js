@@ -21,6 +21,6 @@ function formatoUsd(valor) {
 }
 
 function nombreEquipo(eq) {
-  return [eq.modelo, eq.capacidad_gb ? (eq.capacidad_gb >= 1024 ? eq.capacidad_gb / 1024 + 'TB' : eq.capacidad_gb + 'GB') : '', eq.color]
+  return [eq.modelo, eq.detalle, eq.capacidad_gb ? (eq.capacidad_gb >= 1024 ? eq.capacidad_gb / 1024 + 'TB' : eq.capacidad_gb + 'GB') : '', eq.color]
     .filter(Boolean).join(' · ');
 }
