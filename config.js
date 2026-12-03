@@ -1,5 +1,5 @@
 // Pegá acá la URL de la implementación web de tu Apps Script (termina en /exec)
-const URL_SCRIPT = 'PEGAR_AQUI_LA_URL_DEL_APPS_SCRIPT';
+const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbxglaDI_pxZGHRwdKWL-Yw-e2HjdvK6hMANNBHN0W16T0QvawOtyB70ibc4egpgOaL3/exec';
 
 async function llamarScript(datos) {
   const respuesta = await fetch(URL_SCRIPT, { method: 'POST', body: JSON.stringify(datos) });
