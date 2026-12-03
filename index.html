@@ -54,7 +54,12 @@ main{max-width:1240px;margin:0 auto;padding:18px max(5vw,16px) 40px}
 .color{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid #3a362f;background:#101010;color:var(--ink);font-size:14px;cursor:pointer}
 .color.elegido{border-color:var(--oro);box-shadow:0 0 0 1px var(--oro) inset;color:var(--oro-claro)}
 .punto{width:14px;height:14px;border-radius:50%;border:1px solid #ffffff40;flex:none}
+.consultar-color{font-size:14px;color:var(--suave)}
 .desde{font-size:13px;color:var(--oro-claro);margin-top:2px}
+.aviso{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--oro-osc);background:linear-gradient(90deg,#1d1810,#141414);border-radius:12px;padding:12px 14px;margin:0 0 16px}
+.aviso svg{width:20px;height:20px;flex:none;color:var(--oro-claro);margin-top:2px}
+.aviso p{margin:0;font-size:15px;color:#d9d3c6}
+.aviso strong{color:var(--oro-claro);font-weight:600}
 footer{text-align:center;color:var(--suave);font-size:14px;padding:26px 16px 40px;border-top:1px solid var(--linea)}
 footer a{color:var(--oro-claro)}
 @media (prefers-reduced-motion:reduce){.cargando .tarjeta{animation:none}}
@@ -84,6 +89,10 @@ footer a{color:var(--oro-claro)}
 </div>
 
 <main>
+  <div class="aviso" role="note">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>
+    <p><strong>La lista de teléfonos se actualiza semanalmente.</strong> El stock y los precios pueden variar al momento de consultar.</p>
+  </div>
   <p class="info" id="info"></p>
   <div class="grilla cargando" id="grilla">
     <div class="tarjeta"></div><div class="tarjeta"></div><div class="tarjeta"></div>
@@ -152,6 +161,16 @@ footer a{color:var(--oro-claro)}
       grupos[k].variantes.push(eq);
     });
     return Object.values(grupos).map(g => {
+      if (g.tipo === 'Usado') {
+        // En usados el color no se muestra: equipos con igual batería, estado y precio son la misma opción.
+        const vistos = {};
+        g.variantes = g.variantes.filter(v => {
+          const k = [v.bateria, v.estado, v.precio].join('|');
+          if (vistos[k]) return false;
+          vistos[k] = true;
+          return true;
+        });
+      }
       g.variantes.sort((a, b) => a.precio - b.precio || Number(b.bateria || 0) - Number(a.bateria || 0));
       g.minimo = g.variantes[0].precio;
       g.maximo = g.variantes[g.variantes.length - 1].precio;
@@ -160,6 +179,12 @@ footer a{color:var(--oro-claro)}
   }
 
   function etiquetaVariante(g, v) {
+    if (g.tipo === 'Usado') {
+      const b = Number(v.bateria);
+      const base = b > 0 ? '🔋 ' + b + '%' : 'Batería s/d';
+      const repetida = g.variantes.filter(x => Number(x.bateria) === b).length > 1;
+      return base + (repetida ? ' · ' + formatoUsd(v.precio) : '');
+    }
     const mismoColor = g.variantes.filter(x => String(x.color).toLowerCase() === String(v.color).toLowerCase()).length > 1;
     const b = Number(v.bateria);
     return (v.color || 'Único') + (mismoColor && b > 0 ? ' · ' + b + '%' : '');
@@ -172,14 +197,26 @@ footer a{color:var(--oro-claro)}
     const b = Number(v.bateria);
     const bateria = v.bateria !== '' && v.bateria !== null && b > 0
       ? '<div class="bateria"><span>Batería ' + b + '%</span><div class="pila"><span style="width:' + Math.min(100, b) + '%;background:' + colorBateria(b) + '"></span></div></div>' : '';
-    const colores = g.variantes.length > 1 || v.color
-      ? '<div class="colores-titulo">' + (g.variantes.length > 1 ? 'Elegí el color · ' + g.variantes.length + (new Set(g.variantes.map(x => String(x.color).toLowerCase())).size === g.variantes.length ? ' colores' : ' opciones') : 'Color') + '</div>' +
+    const usado = g.tipo === 'Usado';
+    let colores = '';
+    if (usado) {
+      colores = (g.variantes.length > 1
+        ? '<div class="colores-titulo">Elegí la batería · ' + g.variantes.length + ' opciones</div>' +
+          '<div class="colores" role="radiogroup" aria-label="Batería">' + g.variantes.map((x, j) =>
+            '<button type="button" class="color' + (j === i ? ' elegido' : '') + '" role="radio" aria-checked="' + (j === i) + '" data-g="' + escaparHtml(g.clave) + '" data-v="' + j + '">' +
+            escaparHtml(etiquetaVariante(g, x)) + '</button>').join('') + '</div>'
+        : '') + '<div class="consultar-color">Color: a consultar</div>';
+    } else if (g.variantes.length > 1 || v.color) {
+      colores = '<div class="colores-titulo">' + (g.variantes.length > 1 ? 'Elegí el color · ' + g.variantes.length + (new Set(g.variantes.map(x => String(x.color).toLowerCase())).size === g.variantes.length ? ' colores' : ' opciones') : 'Color') + '</div>' +
         '<div class="colores" role="radiogroup" aria-label="Color">' + g.variantes.map((x, j) =>
           '<button type="button" class="color' + (j === i ? ' elegido' : '') + '" role="radio" aria-checked="' + (j === i) + '" data-g="' + escaparHtml(g.clave) + '" data-v="' + j + '">' +
-          '<span class="punto" style="background:' + colorHex(x.color) + '"></span>' + escaparHtml(etiquetaVariante(g, x)) + '</button>').join('') + '</div>'
-      : '';
-    const texto = encodeURIComponent('Hola Luxury Imports! Me interesa el ' + [g.modelo, cap, v.color].filter(Boolean).join(' ') +
-      (b > 0 ? ' (batería ' + b + '%)' : '') + ' a ' + formatoUsd(v.precio) + '. ¿Sigue disponible?');
+          '<span class="punto" style="background:' + colorHex(x.color) + '"></span>' + escaparHtml(etiquetaVariante(g, x)) + '</button>').join('') + '</div>';
+    }
+    const texto = encodeURIComponent(usado
+      ? 'Hola Luxury Imports! Me interesa el ' + [g.modelo, cap].filter(Boolean).join(' ') + ' usado' +
+        (b > 0 ? ' con batería ' + b + '%' : '') + ' a ' + formatoUsd(v.precio) + '. ¿Sigue disponible? ¿Qué colores tienen?'
+      : 'Hola Luxury Imports! Me interesa el ' + [g.modelo, cap, v.color].filter(Boolean).join(' ') +
+        ' a ' + formatoUsd(v.precio) + '. ¿Sigue disponible?');
     const boton = whatsapp ? '<a class="consultar" href="https://wa.me/' + whatsapp + '?text=' + texto + '" target="_blank" rel="noopener">Consultar</a>' : '';
     const desde = g.minimo !== g.maximo ? '<div class="desde">Desde ' + formatoUsd(g.minimo) + '</div>' : '';
     return '<div class="arriba"><div><div class="modelo">' + escaparHtml(g.modelo) + '</div>' +
@@ -196,7 +233,7 @@ footer a{color:var(--oro-claro)}
     const q = document.getElementById('buscar').value.trim().toLowerCase();
     const orden = document.getElementById('orden').value;
     const filtrados = equipos.filter(eq => (tipo === 'Todos' || eq.tipo === tipo) &&
-      (!q || (eq.marca + ' ' + nombreEquipo(eq) + ' ' + eq.estado).toLowerCase().includes(q)));
+      (!q || (eq.marca + ' ' + nombreEquipo(eq.tipo === 'Usado' ? Object.assign({}, eq, { color: '' }) : eq) + ' ' + eq.estado).toLowerCase().includes(q)));
     gruposVisibles = agrupar(filtrados);
     if (orden === 'menor') gruposVisibles.sort((a, b) => a.minimo - b.minimo);
     else if (orden === 'mayor') gruposVisibles.sort((a, b) => b.minimo - a.minimo);
