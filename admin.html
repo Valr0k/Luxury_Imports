@@ -72,6 +72,29 @@ select{min-height:44px;border:1px solid var(--linea);border-radius:10px;padding:
 .prod-sub{font-size:13px;color:var(--suave);margin-top:4px}
 .variantes{padding:8px}
 .variantes .equipo{background:var(--bg);margin-bottom:6px}
+.cfg-bloque{background:var(--panel);border-radius:14px;padding:16px;margin-bottom:12px;border:1px solid var(--linea)}
+.cfg-bloque h3{margin:0 0 12px;font-size:17px}
+.cfg-grilla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.campo{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600}
+.campo small{font-weight:400;color:var(--suave);font-size:12.5px}
+.campo input{font-weight:400}
+.ayuda{font-size:14px;color:var(--suave);margin:-4px 0 12px}
+.ayuda code{background:var(--bg);border-radius:4px;padding:0 4px}
+.margenes{margin-top:14px;border:1px solid var(--linea);border-radius:12px;overflow:hidden}
+.margen-cab,.margen-fila{display:grid;grid-template-columns:minmax(0,1fr) 120px minmax(0,1.2fr);gap:10px;align-items:center;padding:6px 12px}
+.margen-cab{background:var(--bg);font-size:12.5px;color:var(--suave);font-weight:600}
+.margen-fila{border-top:1px solid var(--linea);font-size:14px;font-weight:600}
+.margen-fila input{padding:8px 10px;min-height:40px;font-weight:400}
+.margen-fila .ejemplo{font-weight:400;color:var(--suave);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+input.invalido{border-color:var(--err);box-shadow:0 0 0 1px var(--err) inset}
+.recalcular{display:flex;flex-direction:column;gap:6px}
+.recalcular button{align-self:flex-start}
+.recalcular small{color:var(--suave);font-size:12.5px}
+.guardar-barra{position:sticky;bottom:0;z-index:4;display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:10px 0;background:var(--bg)}
+#estado-ganancias{font-size:14px;color:var(--suave)}
+#estado-ganancias.pendiente{color:var(--warn);font-weight:600}
+@media(max-width:700px){.cfg-grilla{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.margen-cab,.margen-fila{grid-template-columns:minmax(0,1fr) 96px}.margen-cab span:last-child{display:none}.margen-fila .ejemplo{grid-column:1/-1;margin-top:-4px}}
 .vacio{text-align:center;color:var(--suave);padding:40px 10px}
 .oculto{display:none!important}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20}
@@ -100,6 +123,7 @@ select{min-height:44px;border:1px solid var(--linea);border-radius:10px;padding:
     <div class="tabs" role="tablist">
       <button class="activa" data-vista="chat">Chat</button>
       <button data-vista="stock">Stock</button>
+      <button data-vista="ganancias">Ganancias</button>
     </div>
     <button class="btn-sec" id="btn-compartir">Copiar enlace del catálogo</button>
   </header>
@@ -123,6 +147,27 @@ select{min-height:44px;border:1px solid var(--linea);border-radius:10px;padding:
       </div>
       <p id="resumen-stock" style="color:var(--suave);font-size:14px;margin:0 0 10px"></p>
       <div id="lista-stock"></div>
+    </section>
+    <section id="vista-ganancias" class="oculto">
+      <form id="form-ganancias" novalidate>
+        <div class="cfg-bloque">
+          <h3>Precios y ganancia</h3>
+          <p class="ayuda">Escribí un <b>monto</b> (ej. <code>80</code> suma 80 al costo) o un <b>porcentaje</b> (ej. <code>30%</code> suma el 30% del costo). El porcentaje sirve para categorías con precios muy distintos, como Consolas o Accesorios. Si una categoría queda vacía, usa la ganancia general.</p>
+          <div class="cfg-grilla">
+            <label class="campo">Ganancia general *<input name="MARGEN_USD" inputmode="decimal" placeholder="80 o 30%"></label>
+            <label class="campo">Redondear hacia arriba de a<input name="REDONDEO" inputmode="numeric"><small>1 = al entero, 5 = de a 5, 10 = de a 10</small></label>
+          </div>
+          <div class="margenes" id="margenes"></div>
+        </div>
+        <div class="guardar-barra">
+          <span id="estado-ganancias"></span>
+          <button class="btn-acento" id="btn-guardar-ganancias">Guardar cambios</button>
+        </div>
+      </form>
+      <div class="cfg-bloque recalcular">
+        <button type="button" class="btn-sec" id="btn-recalcular">Aplicar ganancias a todo el stock</button>
+        <small>Los precios se recalculan solos con cada listado nuevo. Este botón los actualiza ya, con las ganancias guardadas (pisa los precios que hayas cambiado a mano).</small>
+      </div>
     </section>
   </main>
 
@@ -192,8 +237,8 @@ select{min-height:44px;border:1px solid var(--linea);border-radius:10px;padding:
     $('titulo-tienda').textContent = configTienda.NOMBRE_TIENDA || 'Luxury Imports';
     $('login').classList.add('oculto');
     $('app').classList.remove('oculto');
-    mensaje('¡Hola! Pegá el listado del proveedor tal cual te llegó: celulares, Mac, notebooks, iPad, relojes, audio, consolas o accesorios. Se separan solos por categoría. Te pregunto si son nuevos o usados, lo leo dos veces para verificarlo y te muestro qué cambia antes de cargar.\n\nPrecio de venta = precio del listado + US$ ' + configTienda.MARGEN_USD +
-      (configTienda.MARGEN_NOTEBOOKS ? ' (notebooks + US$ ' + configTienda.MARGEN_NOTEBOOKS + ')' : '') + ', redondeado hacia arriba.', 'bot');
+    mensaje('¡Hola! Pegá el listado del proveedor tal cual te llegó: celulares, Mac, notebooks, iPad, relojes, audio, consolas o accesorios. Se separan solos por categoría. Te pregunto si son nuevos o usados, lo leo dos veces para verificarlo y te muestro qué cambia antes de cargar.\n\nPrecio de venta = precio del listado + la ganancia de cada categoría (general: ' + textoMargen(configTienda.MARGEN_USD) +
+      '), redondeado hacia arriba. Las ganancias se cambian en la pestaña Ganancias.', 'bot');
   }
 
   $('form-login').addEventListener('submit', async e => {
@@ -214,12 +259,92 @@ select{min-height:44px;border:1px solid var(--linea);border-radius:10px;padding:
     $('vista-chat').classList.toggle('oculto', v !== 'chat');
     $('composer').classList.toggle('oculto', v !== 'chat');
     $('vista-stock').classList.toggle('oculto', v !== 'stock');
+    $('vista-ganancias').classList.toggle('oculto', v !== 'ganancias');
     if (v === 'stock') cargarStock();
+    if (v === 'ganancias' && !gananciasCargadas) { gananciasCargadas = true; llenarGanancias(configTienda); }
   }));
 
   $('btn-compartir').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(urlCatalogo()); avisar('Enlace copiado: ' + urlCatalogo()); }
     catch (e) { avisar(urlCatalogo()); }
+  });
+
+  /* ---------- Ganancias ---------- */
+  const CATEGORIAS_MARGEN = ['iPhone', 'Android', 'iPad', 'Tablets', 'Mac', 'Notebooks', 'Relojes', 'Audio', 'Consolas', 'Accesorios', 'Otros'];
+  const claveMargen = c => 'MARGEN_' + c.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+  const EJEMPLOS_COSTO = { iPhone: 600, Android: 300, iPad: 500, Tablets: 200, Mac: 1200, Notebooks: 700, Relojes: 300, Audio: 130, Consolas: 500, Accesorios: 20, Otros: 100 };
+  const formGan = $('form-ganancias');
+  const CAMPOS_GAN = ['MARGEN_USD', 'REDONDEO'].concat(CATEGORIAS_MARGEN.map(claveMargen));
+  let gananciasCargadas = false;
+  $('margenes').innerHTML = '<div class="margen-cab"><span>Categoría</span><span>Ganancia</span><span>Ejemplo</span></div>' +
+    CATEGORIAS_MARGEN.map(c => '<label class="margen-fila"><span>' + c + '</span><input name="' + claveMargen(c) + '" inputmode="decimal" placeholder="= general" aria-label="Ganancia para ' + c + '">' +
+      '<span class="ejemplo" data-ej="' + c + '"></span></label>').join('');
+
+  /** Misma cuenta que el servidor: monto fijo o porcentaje, redondeado hacia arriba. */
+  function leerMargen(v) {
+    const t = String(v === null || v === undefined ? '' : v).trim().replace(',', '.').replace(/\s/g, '');
+    if (t === '') return '';
+    const pct = t.match(/^(\d+(?:\.\d+)?)%$/);
+    if (pct) return Number(pct[1]) + '%';
+    const n = Number(t.replace(/^(us\$|u\$s|usd|\$)/i, ''));
+    return isFinite(n) && n >= 0 ? n : null;
+  }
+  function precioConMargen(costo, margen, redondeo) {
+    const suma = typeof margen === 'string' ? costo * parseFloat(margen) / 100 : Number(margen) || 0;
+    const paso = Number(redondeo) > 0 ? Number(redondeo) : 1;
+    return Math.ceil(Math.round((costo + suma) * 100) / 100 / paso - 1e-9) * paso;
+  }
+  function textoMargen(m) {
+    const v = leerMargen(m);
+    return typeof v === 'string' ? v : formatoUsd(v || 0);
+  }
+  function actualizarEjemplos() {
+    const general = leerMargen(formGan.MARGEN_USD.value);
+    document.querySelectorAll('#margenes .ejemplo').forEach(el => {
+      const c = el.dataset.ej;
+      const input = formGan[claveMargen(c)];
+      const propio = leerMargen(input.value);
+      input.classList.toggle('invalido', propio === null);
+      const m = propio === '' || propio === null ? general : propio;
+      el.textContent = m === null || m === '' ? '—' : formatoUsd(EJEMPLOS_COSTO[c]) + ' → ' + formatoUsd(precioConMargen(EJEMPLOS_COSTO[c], m, formGan.REDONDEO.value));
+    });
+    formGan.MARGEN_USD.classList.toggle('invalido', general === null || general === '');
+  }
+  function llenarGanancias(c) {
+    CAMPOS_GAN.forEach(k => { formGan[k].value = c[k] === undefined ? '' : c[k]; });
+    actualizarEjemplos();
+    $('estado-ganancias').textContent = '';
+    $('estado-ganancias').className = '';
+  }
+  formGan.addEventListener('input', () => {
+    $('estado-ganancias').textContent = 'Cambios sin guardar';
+    $('estado-ganancias').className = 'pendiente';
+    actualizarEjemplos();
+  });
+  formGan.addEventListener('submit', async e => {
+    e.preventDefault();
+    const malo = formGan.querySelector('input.invalido');
+    if (malo) { avisar('Revisá la ganancia marcada en rojo: tiene que ser un monto (80) o un porcentaje (30%)'); malo.focus(); return; }
+    const cambios = {};
+    CAMPOS_GAN.forEach(k => { cambios[k] = formGan[k].value; });
+    $('btn-guardar-ganancias').disabled = true;
+    try {
+      const r = await llamarScript({ accion: 'guardarConfig', clave: clave, cambios: cambios });
+      configTienda = r.config;
+      llenarGanancias(configTienda);
+      $('estado-ganancias').textContent = 'Guardado ✓';
+      avisar('Ganancias guardadas. Se aplican en el próximo listado, o tocá "Aplicar ganancias a todo el stock".');
+    } catch (err) { avisar('No se pudo guardar: ' + err.message); }
+    $('btn-guardar-ganancias').disabled = false;
+  });
+  $('btn-recalcular').addEventListener('click', async () => {
+    if ($('estado-ganancias').classList.contains('pendiente')) { avisar('Primero guardá los cambios'); return; }
+    $('btn-recalcular').disabled = true;
+    try {
+      const r = await llamarScript({ accion: 'recalcularPrecios', clave: clave });
+      avisar(r.cambiados ? 'Listo: se actualizaron ' + r.cambiados + ' precios' : 'Los precios ya estaban al día');
+    } catch (err) { avisar('No se pudo: ' + err.message); }
+    $('btn-recalcular').disabled = false;
   });
 
   /* ---------- Chat ---------- */
