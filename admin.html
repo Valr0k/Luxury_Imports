@@ -59,6 +59,19 @@ input,textarea{width:100%;font-size:16px;border:1px solid var(--linea);border-ra
 .equipo .acciones{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
 .equipo .acciones button{min-height:38px;font-size:14px;padding:0 12px}
 .equipo .precio{font-weight:700;font-size:18px;white-space:nowrap;text-align:right}
+select{min-height:44px;border:1px solid var(--linea);border-radius:10px;padding:0 10px;font-size:16px;background:#fff;color:var(--ink)}
+.producto{background:var(--panel);border-radius:12px;margin-bottom:8px;border:1px solid var(--linea)}
+.producto summary{list-style:none;cursor:pointer;padding:12px 14px}
+.producto summary::-webkit-details-marker{display:none}
+.producto[open] summary{border-bottom:1px solid var(--linea)}
+.prod-cab{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.prod-cab .precio{font-weight:700;font-size:16px;white-space:nowrap;text-align:right}
+.prod-nombre{font-weight:700;font-size:17px}
+.prod-nombre::after{content:' ▾';color:var(--suave);font-size:13px}
+.producto[open] .prod-nombre::after{content:' ▴'}
+.prod-sub{font-size:13px;color:var(--suave);margin-top:4px}
+.variantes{padding:8px}
+.variantes .equipo{background:var(--bg);margin-bottom:6px}
 .vacio{text-align:center;color:var(--suave);padding:40px 10px}
 .oculto{display:none!important}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20}
@@ -98,11 +111,16 @@ input,textarea{width:100%;font-size:16px;border:1px solid var(--linea);border-ra
     <section id="vista-stock" class="oculto">
       <div class="barra-stock">
         <input id="buscar" type="search" placeholder="Buscar modelo, color…">
+        <select id="cat-stock" aria-label="Categoría">
+          <option value="">Todas las categorías</option>
+          <option>iPhone</option><option>Android</option><option>iPad</option><option>Mac</option><option>Otros</option>
+        </select>
         <button class="btn-sec" data-filtro="Todos">Todos</button>
         <button class="btn-sec" data-filtro="Nuevo">Nuevos</button>
         <button class="btn-sec" data-filtro="Usado">Usados</button>
         <button class="btn-sec" data-filtro="sin">Sin stock</button>
       </div>
+      <p id="resumen-stock" style="color:var(--suave);font-size:14px;margin:0 0 10px"></p>
       <div id="lista-stock"></div>
     </section>
   </main>
@@ -372,30 +390,67 @@ input,textarea{width:100%;font-size:16px;border:1px solid var(--linea);border-ra
 
   function pintarStock() {
     const q = $('buscar').value.trim().toLowerCase();
+    const cat = $('cat-stock').value;
     document.querySelectorAll('[data-filtro]').forEach(b => b.classList.toggle('btn', b.dataset.filtro === filtro));
     const lista = stock.filter(eq => {
       const disponible = eq.disponible === 'SI' && Number(eq.cantidad) > 0;
       if (filtro === 'sin') { if (disponible) return false; }
       else if (!disponible) return false;
       if (filtro === 'Nuevo' || filtro === 'Usado') { if (eq.tipo !== filtro) return false; }
+      if (cat && eq.categoria !== cat) return false;
       return !q || (nombreEquipo(eq) + ' ' + eq.estado + ' ' + eq.marca + ' ' + eq.categoria).toLowerCase().includes(q);
-    }).sort((a, b) => String(a.modelo).localeCompare(String(b.modelo)) || Number(a.precio_venta) - Number(b.precio_venta));
+    });
 
-    if (!lista.length) { $('lista-stock').innerHTML = '<div class="vacio">No hay equipos para mostrar.</div>'; return; }
-    $('lista-stock').innerHTML = lista.map(eq => {
-      const disponible = eq.disponible === 'SI' && Number(eq.cantidad) > 0;
-      const det = [eq.categoria, eq.tipo, eq.bateria ? '🔋 ' + eq.bateria + '%' : '', eq.estado, 'Stock: ' + eq.cantidad, 'Costo ' + formatoUsd(eq.precio_proveedor)]
-        .filter(Boolean).map(escaparHtml).join(' · ');
-      return '<div class="equipo' + (disponible ? '' : ' apagado') + '" data-id="' + escaparHtml(eq.id) + '">' +
-        '<div><div style="font-weight:600">' + escaparHtml(nombreEquipo(eq)) + '</div><div style="font-size:13px;color:var(--suave)">' + det + '</div></div>' +
-        '<div class="precio">' + formatoUsd(eq.precio_venta) + '</div>' +
-        '<div class="acciones">' +
-        (disponible ? '<button class="btn" data-acc="vendido">Vendí 1</button>' : '<button class="btn" data-acc="reponer">Volver a stock (1)</button>') +
-        '<button class="btn-sec" data-acc="precio">Cambiar precio</button>' +
-        (disponible ? '<button class="btn-sec" data-acc="sacar">Sacar de stock</button>' : '') +
-        '</div></div>';
+    // Agrupar por producto (mismo criterio que el catálogo)
+    const grupos = {};
+    lista.forEach(eq => {
+      const k = claveProducto(eq);
+      if (!grupos[k]) grupos[k] = { clave: k, tipo: eq.tipo, modelo: eq.modelo, marca: eq.marca, chip: chipDe(eq.detalle), categoria: eq.categoria, items: [] };
+      grupos[k].items.push(eq);
+    });
+    const ordenCat = c => { const i = ['iPhone', 'Android', 'iPad', 'Mac', 'Otros'].indexOf(c); return i === -1 ? 9 : i; };
+    const listaGrupos = Object.values(grupos).sort((a, b) => ordenCat(a.categoria) - ordenCat(b.categoria) ||
+      String(a.marca).localeCompare(String(b.marca)) || String(a.modelo).localeCompare(String(b.modelo), 'es', { numeric: true }));
+
+    $('resumen-stock').textContent = listaGrupos.length + (listaGrupos.length === 1 ? ' producto · ' : ' productos · ') + lista.length + ' variantes · ' +
+      lista.reduce((s, eq) => s + Number(eq.cantidad || 0), 0) + ' unidades';
+    if (!listaGrupos.length) { $('lista-stock').innerHTML = '<div class="vacio">No hay equipos para mostrar.</div>'; return; }
+
+    $('lista-stock').innerHTML = listaGrupos.map(g => {
+      g.items.sort((a, b) => Number(a.capacidad_gb || 0) - Number(b.capacidad_gb || 0) || Number(a.precio_venta) - Number(b.precio_venta));
+      const precios = g.items.map(eq => Number(eq.precio_venta));
+      const min = Math.min.apply(null, precios), max = Math.max.apply(null, precios);
+      const unidades = g.items.reduce((s, eq) => s + Number(eq.cantidad || 0), 0);
+      const filas = g.items.map(eq => {
+        const disponible = eq.disponible === 'SI' && Number(eq.cantidad) > 0;
+        const variante = [configDe(eq.detalle), textoCapacidad(eq.capacidad_gb), eq.color, eq.bateria ? '🔋 ' + eq.bateria + '%' : '']
+          .filter(Boolean).join(' · ') || 'Única';
+        const det = [eq.estado, 'Stock: ' + eq.cantidad, 'Costo ' + formatoUsd(eq.precio_proveedor)].filter(Boolean).map(escaparHtml).join(' · ');
+        return '<div class="equipo' + (disponible ? '' : ' apagado') + '" data-id="' + escaparHtml(eq.id) + '">' +
+          '<div><div style="font-weight:600">' + escaparHtml(variante) + '</div><div style="font-size:13px;color:var(--suave)">' + det + '</div></div>' +
+          '<div class="precio">' + formatoUsd(eq.precio_venta) + '</div>' +
+          '<div class="acciones">' +
+          (disponible ? '<button class="btn" data-acc="vendido">Vendí 1</button>' : '<button class="btn" data-acc="reponer">Volver a stock (1)</button>') +
+          '<button class="btn-sec" data-acc="precio">Cambiar precio</button>' +
+          (disponible ? '<button class="btn-sec" data-acc="sacar">Sacar de stock</button>' : '') +
+          '</div></div>';
+      }).join('');
+      return '<details class="producto" data-g="' + escaparHtml(g.clave) + '"' + (abiertos.has(g.clave) ? ' open' : '') + '>' +
+        '<summary><div class="prod-cab"><div><div class="prod-nombre">' + escaparHtml([g.marca && g.categoria === 'Android' ? g.marca : '', g.modelo, g.chip].filter(Boolean).join(' ')) + '</div>' +
+        '<div class="prod-sub"><span class="chip c-gris">' + escaparHtml(g.categoria || 'Otros') + '</span> <span class="chip c-azul">' + escaparHtml(g.tipo) + '</span> ' +
+        g.items.length + (g.items.length === 1 ? ' variante' : ' variantes') + ' · ' + unidades + ' u.</div></div>' +
+        '<div class="precio">' + (min === max ? formatoUsd(min) : formatoUsd(min) + ' – ' + formatoUsd(max)) + '</div></div></summary>' +
+        '<div class="variantes">' + filas + '</div></details>';
     }).join('');
   }
+
+  const abiertos = new Set(); // productos desplegados (se mantienen al guardar cambios)
+  $('lista-stock').addEventListener('toggle', e => {
+    const d = e.target;
+    if (!d.matches || !d.matches('details.producto')) return;
+    if (d.open) abiertos.add(d.dataset.g); else abiertos.delete(d.dataset.g);
+  }, true);
+  $('cat-stock').addEventListener('change', pintarStock);
 
   $('buscar').addEventListener('input', pintarStock);
   document.querySelectorAll('[data-filtro]').forEach(b => b.addEventListener('click', () => { filtro = b.dataset.filtro; pintarStock(); }));
