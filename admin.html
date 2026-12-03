@@ -291,6 +291,8 @@ select{min-height:44px;border:1px solid var(--linea);border-radius:10px;padding:
     } else {
       html += '<strong>Revisá lo marcado antes de cargar.</strong> Lo que no pasó la verificación quedó destildado.';
     }
+    if (r.leidasPorIA === 0) html += '<div style="font-size:13px;color:var(--suave);margin-top:4px">⚡ Leído al instante, sin IA</div>';
+    else if (r.leidasPorIA > 0) html += '<div style="font-size:13px;color:var(--suave);margin-top:4px">🤖 ' + r.leidasPorIA + ' línea(s) leídas con IA</div>';
     html += '<div class="resumen">' +
       '<span class="chip c-ok">' + verificados + ' verificados</span>' +
       (revisar ? '<span class="chip c-err">' + revisar + ' para revisar</span>' : '') +
